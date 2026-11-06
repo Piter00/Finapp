@@ -13,7 +13,11 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 **Reste à faire**
 
-- Relecture du modèle par Pierre et réponses aux 5 questions de la fin. Pas de code avant validation.
+- Relecture du modèle par Pierre. Pas de code avant validation.
+
+**Décisions (suite, même jour)**
+
+- Budgets dans chaque room, patrimoine financier seulement, versement d'activité = dépense de l'activité + revenu perso, l'argent d'une activité lui appartient, noms Room et Home, ordre de remboursement par priorité puis échéance.
 
 ## 2026-11-06 — Claude (réponses de Pierre)
 

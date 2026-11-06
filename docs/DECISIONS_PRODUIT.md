@@ -31,6 +31,9 @@ Document vivant. Il consigne les réponses de Pierre au questionnaire (`docs/QUE
 - **Déduit :** dans la vue globale et le patrimoine, une dette interne s'annule (c'est le même propriétaire des deux côtés) pour éviter tout double comptage ; dans le tableau de bord de l'activité elle apparaît comme une dette, et dans la vue personnelle comme une créance (ou l'inverse).
 - **Décidé :** chaque activité a sa **vraie page**, un tableau de bord dédié avec ses propres chiffres (revenus, dépenses, argent disponible, dettes, projets). Même principe pour toutes : une agence, une boutique en ligne, etc.
 
+- **Décidé :** l'argent d'une activité appartient à l'activité, pas automatiquement à l'utilisateur. Un salaire ou une compensation versé au perso est une dépense pour l'activité et un revenu pour le perso.
+- **Décidé :** les espaces s'appellent **Room** dans l'app, l'accueil **Home** (image de la maison). À revoir si les testeurs ne comprennent pas.
+
 ## Dettes et créances
 
 - **Décidé :** à la saisie : la personne (prénom seulement), le montant exact ou estimé, la date prévue, les remboursements partiels, une note ou une preuve, et la priorité de remboursement choisie par l'utilisateur.

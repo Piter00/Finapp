@@ -21,7 +21,7 @@ Principes qui guident chaque écran :
 
 Un **espace** regroupe l'argent d'une même vie économique. Chaque utilisateur a un espace **Personnel**, et peut créer autant d'espaces **Activité** qu'il veut (agence, boutique en ligne…). Chaque espace a son tableau de bord.
 
-**À valider :** le mot « espace ». Autres idées : « univers », « portefeuille », « activité » pour tout.
+**Nom affiché (décidé par Pierre) : Room.** L'app est la maison (**Home**, l'accueil), et chaque room est une pièce : « Perso », « Agence », « Boutique ». Les mots restent en anglais simple ; on les changera si les testeurs ne les comprennent pas. Dans ce document, « espace » et « room » désignent la même chose.
 
 ### Lieux d'argent
 
@@ -43,7 +43,9 @@ Types :
 
 - **Entrée** et **sortie** : l'argent arrive ou part.
 - **Transfert entre lieux** : de Wave vers la banque. Ni revenu ni dépense.
-- **Mouvement entre espaces** : l'argent change d'espace sans changer de lieu (par exemple Pierre se verse une rémunération de l'agence). **Question 1.**
+- **Versement entre espaces** : l'activité verse un salaire ou une compensation à la personne. C'est **une dépense pour l'activité et un revenu pour le personnel** _(décidé par Pierre)_. Une seule saisie (« L'agence me verse… ») crée les deux écritures liées, pour ne pas noter deux fois.
+
+**Principe de propriété (décidé par Pierre) :** l'argent d'une activité appartient à l'activité, pas automatiquement à l'utilisateur. Seul ce qui est versé au personnel (salaire, compensation) ou remboursé lui revient. Le « libre » personnel ne compte donc jamais l'argent des activités, même s'il est sur le même wallet.
 
 Si une dépense d'un espace est payée avec l'argent d'un autre (dépense personnelle payée avec l'argent de l'agence), l'app demande : « C'est un prêt de l'agence, une rémunération, ou tu préfères voir plus tard ? ». Sans réponse, l'opération reste « à clarifier ».
 
@@ -96,7 +98,7 @@ Les dettes ne sont pas retirées du libre : elles sont affichées à côté, ave
 
 Pour l'objectif prioritaire, l'app montre : où j'en suis, combien il reste, et une proposition de rythme (« en mettant 40 000 F de côté par mois, tu y es en mars »).
 
-Pour l'objectif « sortir de mes dettes » : total restant, progression de la semaine, et une **suggestion d'ordre** de remboursement. Logique par défaut **à valider** : d'abord la priorité choisie par l'utilisateur, puis, à priorité égale, l'échéance la plus proche. L'utilisateur garde toujours la main.
+Pour l'objectif « sortir de mes dettes » : total restant, progression de la semaine, et une **suggestion d'ordre** de remboursement. Logique par défaut _(acceptée par Pierre)_ : d'abord la priorité choisie par l'utilisateur, puis, à priorité égale, l'échéance la plus proche. L'utilisateur garde toujours la main.
 
 ## 5. Les écrans
 
@@ -147,8 +149,6 @@ Chaque lot est testé par Pierre avant le suivant. Budgets, motifs et ton « tu 
 
 ## 9. Questions
 
-1. **Mouvement entre espaces** : faut-il un type d'opération « l'argent passe de l'agence à moi » (rémunération, apport), distinct d'un prêt ? _(Reformulée dans le fil.)_
-2. **Nom des espaces** : « espace » accepté ; Pierre propose « Room » (l'app est la maison, on passe d'une pièce à l'autre). À trancher.
-3. **Ordre de remboursement** : confirmer la logique par défaut (priorité, puis échéance la plus proche).
+Aucune question ouverte sur le modèle au 6 novembre 2026. Décidé ce jour-là : budgets dans chaque room ; patrimoine financier seulement ; versement d'une activité = dépense de l'activité + revenu personnel ; l'argent d'une activité appartient à l'activité ; noms Room et Home ; ordre de remboursement par priorité puis échéance.
 
-Décidé le 6 novembre : budgets dans chaque espace ; patrimoine **financier** seulement (pas de terrain, moto, stock).
+Prochaine étape : relecture complète de ce document par Pierre, puis validation avant toute construction.
