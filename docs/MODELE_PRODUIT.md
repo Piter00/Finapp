@@ -158,6 +158,16 @@ Cas de Pierre (6 novembre 2026) : il lance un produit, a payé la confection, et
 - **Le projet fait son bilan** : total investi (confection + pubs), ventes rattachées, résultat. _(Proposition à valider.)_
 - **Si la carte ou l'argent est personnel** alors que la dépense est pour l'activité, l'app demande : prêt de toi à l'activité (dette interne), apport, ou à clarifier.
 
+Réponses de Pierre : carte **prépayée**, rechargée depuis Wave ; carte **personnelle** ; l'argent perso mis dans le business est un **prêt** qu'il récupère. Écritures qui en découlent (exemple chiffré) :
+
+| Événement                         | Room perso                                   | Room business                                             | Vue globale                  |
+| --------------------------------- | -------------------------------------------- | --------------------------------------------------------- | ---------------------------- |
+| Recharge de 50 000 F Wave → carte | Transfert : Wave −50 000, Carte +50 000      | Rien                                                      | Total inchangé               |
+| Pub de 5 000 F prélevée           | Libre −5 000, créance sur le business +5 000 | Dépense Publicité 5 000 (projet), dette envers toi +5 000 | Total −5 000 (vraie dépense) |
+| Le business te rembourse 30 000 F | Libre +30 000, créance −30 000               | Dette envers toi −30 000                                  | Inchangé                     |
+
+Pour ne pas reposer la question chaque jour, une **règle mémorisée** : « Les pubs de ce projet payées avec ma carte perso = prêt au business ». Elle s'applique d'office à l'échéance récurrente, et reste modifiable.
+
 ## 10. Questions
 
 Aucune question ouverte sur le modèle au 6 novembre 2026. Décidé ce jour-là : budgets dans chaque room ; patrimoine financier seulement ; versement d'une activité = dépense de l'activité + revenu personnel ; l'argent d'une activité appartient à l'activité ; noms Room et Home ; ordre de remboursement par priorité puis échéance.
