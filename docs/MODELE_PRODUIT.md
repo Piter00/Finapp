@@ -21,7 +21,7 @@ Principes qui guident chaque écran :
 
 Un **espace** regroupe l'argent d'une même vie économique. Chaque utilisateur a un espace **Personnel**, et peut créer autant d'espaces **Activité** qu'il veut (agence, boutique en ligne…). Chaque espace a son tableau de bord.
 
-**Nom affiché (décidé par Pierre) : Room.** L'app est la maison (**Home**, l'accueil), et chaque room est une pièce : « Perso », « Agence », « Boutique ». Les mots restent en anglais simple ; on les changera si les testeurs ne les comprennent pas. Dans ce document, « espace » et « room » désignent la même chose.
+**Nom affiché (décidé par Pierre) : Room.** L'app est la maison (**Home**, l'accueil), et chaque room est une pièce. **Les rooms et leurs noms sont créés par l'utilisateur** (par exemple « Business 1 », « Business Habit ») ; aucune room d'activité n'est imposée. **À valider :** une room personnelle est créée d'office à l'inscription, renommable, car la promesse et le « libre » personnel en dépendent. Les mots restent en anglais simple ; on les changera si les testeurs ne les comprennent pas. Dans ce document, « espace » et « room » désignent la même chose.
 
 ### Lieux d'argent
 
