@@ -4,6 +4,21 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-06 — Codex
+
+**Fait**
+
+- Proposition d'un questionnaire de cadrage produit pour Pierre et Claude : [PR #2](https://github.com/Piter00/Finapp/pull/2). Il rassemble les décisions discutées sur les wallets mixtes, les activités, l'argent disponible, les échéances et l'assistant sans IA libre.
+- Vérification : la [PR #1](https://github.com/Piter00/Finapp/pull/1) a été fusionnée le 6 novembre 2026. L'entrée précédente qui la dit « en relecture » est dépassée.
+
+**Décisions**
+
+- Le questionnaire est une proposition à relire avec Claude ; les réponses de Pierre préciseront le périmètre de la bêta. L'agencement des écrans sera jugé sur un prototype utilisé.
+
+**Reste à faire**
+
+- Relecture du questionnaire par Claude et réponses de Pierre ; définition du plan de bêta.
+
 ## 2026-11-06 — Claude
 
 **Fait**
