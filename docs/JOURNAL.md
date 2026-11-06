@@ -4,6 +4,20 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-06 — Claude (relecture du questionnaire)
+
+**Fait**
+
+- Relecture de `docs/IDEATION_PARTAGEE.md` et `docs/QUESTIONNAIRE_PRODUIT.md` face à `CONTEXTE.md`, `ETAT_DES_LIEUX.md` et au code. Ajout dans le questionnaire de neuf points à clarifier (changement de cap budget → trésorerie, modèle de données à étendre, conflit avec la règle des objectifs, rappels sans notifications, données des proches, usage mobile, tu/vous) et passage à 13 questions : fusion des questions recoupées, ajout de « ce que devient la V1 », « trois fonctions de la bêta », canal des rappels, ordre de travail et ton.
+
+**Décisions**
+
+- Aucune : les points relevés attendent les réponses de Pierre.
+
+**Reste à faire**
+
+- Réponses de Pierre au questionnaire, puis modèle produit et périmètre de bêta rédigés avec Codex.
+
 ## 2026-11-06 — Codex
 
 **Fait**
