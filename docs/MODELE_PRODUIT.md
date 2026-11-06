@@ -1,0 +1,154 @@
+# FinApp — modèle produit (brouillon à relire)
+
+**État :** première proposition de Claude, 6 novembre 2026, construite à partir de `docs/DECISIONS_PRODUIT.md` et `docs/IDEATION_PARTAGEE.md`. Rien n'est construit tant que Pierre n'a pas relu et validé ce document. Les points marqués **À valider** sont des propositions ; les **Questions** attendent une réponse.
+
+## 1. Promesse et principes
+
+> « Je sais où est mon argent, je connais mon objectif et j'ai un plan pour y arriver. »
+
+Principes qui guident chaque écran :
+
+1. **Commencer sans tout savoir.** Aucun historique n'est exigé. Un solde peut être inconnu, une opération incomplète.
+2. **Montrer l'incertitude, ne jamais la cacher.** Chaque chiffre dit s'il est vérifié, estimé ou incomplet.
+3. **Ne jamais supposer.** L'app pose la question plutôt que de classer ou créer une dette à la place de l'utilisateur.
+4. **Noter vite, compléter plus tard.** Le montant suffit pour enregistrer ; le reste se complète tout de suite ou après un rappel.
+5. **Sans jugement, en tutoyant.** On explique, on encourage, on ne culpabilise pas.
+6. **Pour tous les profils.** Une personne sans activité ne voit aucune complexité inutile ; une personne avec plusieurs activités a un tableau de bord par activité.
+
+## 2. Les notions
+
+### Espaces
+
+Un **espace** regroupe l'argent d'une même vie économique. Chaque utilisateur a un espace **Personnel**, et peut créer autant d'espaces **Activité** qu'il veut (agence, boutique en ligne…). Chaque espace a son tableau de bord.
+
+**À valider :** le mot « espace ». Autres idées : « univers », « portefeuille », « activité » pour tout.
+
+### Lieux d'argent
+
+Un **lieu** est l'endroit physique où se trouve l'argent : wallet (Wave, Orange Money…), banque, espèces, coffre, carte. Un lieu peut contenir l'argent de plusieurs espaces à la fois (le Wave de Pierre contient du personnel et de l'agence).
+
+Chaque lieu a un **solde de référence** avec son état :
+
+- **vérifié** le [date] : l'utilisateur a regardé son appli Wave ou compté ses espèces ;
+- **estimé** : un ordre de grandeur ;
+- **inconnu** : on ne sait pas encore.
+
+Le solde affiché = dernier solde de référence + opérations enregistrées depuis. Vérifier un solde est une action rapide (« Mon Wave affiche 245 000 F »). L'écart avec le calcul est montré et peut devenir une opération « à clarifier ».
+
+### Opérations
+
+Une opération a un **montant** (seul champ obligatoire) et peut ensuite recevoir : type, lieu, espace, catégorie, motif d'achat, date (par défaut : maintenant), personne, note. Tant qu'un champ utile manque, elle est marquée **à compléter**.
+
+Types :
+
+- **Entrée** et **sortie** : l'argent arrive ou part.
+- **Transfert entre lieux** : de Wave vers la banque. Ni revenu ni dépense.
+- **Mouvement entre espaces** : l'argent change d'espace sans changer de lieu (par exemple Pierre se verse une rémunération de l'agence). **Question 1.**
+
+Si une dépense d'un espace est payée avec l'argent d'un autre (dépense personnelle payée avec l'argent de l'agence), l'app demande : « C'est un prêt de l'agence, une rémunération, ou tu préfères voir plus tard ? ». Sans réponse, l'opération reste « à clarifier ».
+
+Les **motifs d'achat** (besoin, plaisir, habitude, impulsion, pression sociale, urgence) se notent à la saisie ou plus tard, lors de la complétion.
+
+### Personnes
+
+Prénom seulement (et un surnom pour distinguer deux homonymes). Aucun numéro stocké.
+
+### Dettes et créances
+
+Une **dette** (je dois) ou une **créance** (on me doit), envers une personne **ou entre deux de mes espaces** (dette interne). Champs : personne ou espace, montant exact ou estimé, objet, date prévue, priorité choisie, note ou preuve. Les remboursements partiels sont des opérations liées ; le reste à payer se calcule.
+
+Une créance n'est jamais comptée comme argent disponible avant d'être encaissée.
+
+### Échéances
+
+Ce qui doit arriver à une date : abonnement, facture, remboursement de dette, créance attendue, dépense prévue. Ponctuelle ou récurrente (chaque mois, chaque semaine…), avec un lieu de paiement prévu si connu.
+
+### Objectifs, projets et réserves
+
+Un **objectif** (rembourser mes dettes, épargner 500 000 F) ou un **projet** (acheter un ordinateur pour l'agence) appartient à un espace. On peut y **réserver** de l'argent, dans un lieu donné. Pour chaque réserve, l'utilisateur choisit si elle réduit son argent libre (par défaut : oui). Un objectif est marqué **prioritaire**.
+
+### Budgets
+
+Montant mensuel par catégorie, comme aujourd'hui. **Question 2** : budgets pour l'espace personnel seulement, ou pour chaque espace ?
+
+### Leçons
+
+Parcours de leçons courtes à suivre dans l'ordre, avec progression enregistrée. Exemples en francs CFA, liés si possible aux notions de l'app (dettes, réserves, imprévus).
+
+## 3. Les calculs
+
+Pour un espace et un lieu, la **part de l'espace** = somme de ses opérations dans ce lieu. La **part non attribuée** d'un lieu = solde du lieu − parts de tous les espaces. C'est l'argent « dont on ne sait pas encore à qui il est », montré à part.
+
+| Chiffre                         | Calcul                                                                                                               |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Total de mes lieux**          | Somme des soldes de tous les lieux                                                                                   |
+| **Libre** (d'un espace)         | Parts de l'espace dans tous les lieux − réserves qui réduisent le libre                                              |
+| **À clarifier**                 | Parts non attribuées + opérations sans espace, affichées à part                                                      |
+| **Échéances à venir**           | Échéances des 30 prochains jours                                                                                     |
+| **Alerte de solde**             | Si (solde du lieu prévu − échéances déjà prévues sur ce lieu avant la date) < montant de l'échéance                  |
+| **Patrimoine** (vue d'ensemble) | Lieux + autres biens déclarés + créances envers des tiers − dettes envers des tiers. Les dettes internes s'annulent  |
+| **Patrimoine** (d'un espace)    | Parts de l'espace + créances − dettes, dettes internes comprises                                                     |
+| **Fiabilité** d'un chiffre      | Part de ce chiffre qui repose sur des soldes vérifiés depuis moins de 7 jours ; affichée en clair (« 80 % vérifié ») |
+
+Les dettes ne sont pas retirées du libre : elles sont affichées à côté, avec leur échéance, pour que l'utilisateur décide.
+
+## 4. « J'ai un plan »
+
+Pour l'objectif prioritaire, l'app montre : où j'en suis, combien il reste, et une proposition de rythme (« en mettant 40 000 F de côté par mois, tu y es en mars »).
+
+Pour l'objectif « sortir de mes dettes » : total restant, progression de la semaine, et une **suggestion d'ordre** de remboursement. **Question 3** : quelle logique par défaut ? (a) la plus petite d'abord, pour des victoires rapides ; (b) la plus proche de son échéance ; (c) ta priorité seulement. Dans tous les cas, l'utilisateur garde la main.
+
+## 5. Les écrans
+
+1. **Accueil** : total et libre côte à côte, à clarifier à part, échéances proches, groupe « À clarifier / À venir / À noter », objectif prioritaire et son plan.
+2. **Saisie rapide** : un bouton + toujours visible ; clavier numérique, montant, valider. Compléter ensuite si on veut.
+3. **Tableau de bord Personnel** et **un tableau de bord par activité** : libre, entrées et sorties du mois, répartition par catégorie, budgets, dettes et créances, projets, échéances.
+4. **Lieux** : chaque lieu, son solde, son état, la répartition entre espaces, « vérifier mon solde ».
+5. **Dettes et créances** : liste, reste à payer, priorité, plan de remboursement, messages WhatsApp.
+6. **Échéances** : calendrier ou liste, alertes de solde.
+7. **Patrimoine** : liquidités, épargnes, réserves par objectif et par projet, créances, dettes, autres biens.
+8. **Apprendre** : parcours de leçons.
+9. **Réglages** : profil, espaces, heures des rappels, export et suppression des données.
+
+Usage pensé **téléphone d'abord** (installée sur l'écran d'accueil), lisible aussi sur ordinateur.
+
+## 6. Assistant à règles et rappels
+
+Règles de l'assistant (aucune action financière sans confirmation) :
+
+- opération à compléter → « Il manque l'espace de ces 3 opérations » ;
+- échéance dans 3 jours ou moins → rappel, avec alerte si le solde prévu ne suffit pas ;
+- solde non vérifié depuis 7 jours → « Ton Wave n'a pas été vérifié depuis 9 jours » ;
+- aucune opération notée aujourd'hui (rappel de 20 h) → « Tu as dépensé quelque chose aujourd'hui ? » ;
+- explication à la demande d'un chiffre du tableau de bord.
+
+Chaque suggestion dit pourquoi elle apparaît, et peut être traitée, reportée ou ignorée.
+
+Rappels : 8 h, 13 h et 20 h par défaut, modifiables ou désactivables, par notification et/ou e-mail. Un rappel n'est envoyé que s'il y a quelque chose à dire. **À valider.**
+
+WhatsApp : messages préremplis et modifiables (confirmation de créance, confirmation de remboursement), ouverts dans WhatsApp où l'utilisateur choisit le contact et envoie lui-même.
+
+## 7. Données et confiance
+
+Pierre utilisera ses vraies finances : sécurité par utilisateur (RLS) sur toutes les nouvelles tables, export complet de ses données, suppression définitive de son compte, aucune donnée envoyée à un service tiers. Les comptes et mouvements actuels de la V1 deviennent des lieux et des opérations de l'espace Personnel, sans perte.
+
+## 8. Ordre de construction proposé
+
+Chaque lot est testé par Pierre avant le suivant. Budgets, motifs et ton « tu » sont repris à chaque lot.
+
+1. **Fondations** : correction du parcours d'inscription réel, espaces, lieux avec soldes vérifiés, opérations à compléter, transferts, saisie rapide, reprise des données V1.
+2. **Tableaux de bord** : accueil, personnel, activité, avec total, libre et à clarifier.
+3. **Dettes et créances**, y compris internes, et plan de remboursement.
+4. **Échéances**, alertes de solde, rappels (notifications et e-mails).
+5. **Objectifs, projets, réserves et patrimoine.**
+6. **Assistant** et messages WhatsApp.
+7. **Parcours de leçons.**
+8. **Export, suppression**, finitions, puis période de test seul, puis ouverture aux proches.
+
+## 9. Questions
+
+1. **Mouvement entre espaces** : faut-il un type d'opération « l'argent passe de l'agence à moi » (rémunération, apport), distinct d'un prêt ?
+2. **Budgets** : pour l'espace personnel seulement, ou pour chaque espace ?
+3. **Ordre de remboursement suggéré** : plus petite d'abord, plus proche échéance, ou ta priorité seulement ?
+4. **Le mot « espace »** te convient-il ?
+5. **Autres biens** (terrain, moto, stock d'une boutique…) dans le patrimoine dès la bêta, ou plus tard ?

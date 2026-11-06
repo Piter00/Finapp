@@ -4,6 +4,17 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-06 — Claude (modèle produit)
+
+**Fait**
+
+- Réponses de Pierre aux questions de suivi ajoutées à `docs/DECISIONS_PRODUIT.md` : dette interne = vraie dette, un tableau de bord par activité, motifs d'achat et budgets conservés (notables après la saisie), rappels 8 h / 13 h / 20 h, test seul d'abord, XOF au départ.
+- Premier brouillon de `docs/MODELE_PRODUIT.md` : notions (espaces, lieux, opérations, dettes, échéances, réserves), règles de calcul, écrans, assistant, ordre de construction. [PR #3](https://github.com/Piter00/Finapp/pull/3).
+
+**Reste à faire**
+
+- Relecture du modèle par Pierre et réponses aux 5 questions de la fin. Pas de code avant validation.
+
 ## 2026-11-06 — Claude (réponses de Pierre)
 
 **Fait**

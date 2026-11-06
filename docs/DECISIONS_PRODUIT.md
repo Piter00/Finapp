@@ -13,6 +13,7 @@ Document vivant. Il consigne les réponses de Pierre au questionnaire (`docs/QUE
 - **Décidé, promesse :** après dix minutes, l'utilisateur peut dire « **Je sais où est mon argent, je connais mon objectif et j'ai un plan pour y arriver.** »
 - **Décidé :** éducation sous forme de leçons courtes à suivre dans l'ordre.
 - **Décidé :** **tu partout** dans l'application (remplace la règle vous/tu de `AGENTS.md`).
+- **Décidé :** on garde les **motifs d'achat** (besoin, plaisir, habitude, impulsion, pression sociale, urgence) et les **budgets par catégorie**. Le motif peut être noté plus tard que la saisie, par exemple au moment de compléter une opération après un rappel.
 
 ## Argent disponible et patrimoine
 
@@ -26,8 +27,9 @@ Document vivant. Il consigne les réponses de Pierre au questionnaire (`docs/QUE
 
 - **Décidé :** une dépense personnelle payée avec l'argent d'une activité peut rester « à clarifier ».
 - **Décidé :** les prêts vont dans les deux sens : l'utilisateur peut aussi prêter à son activité.
-- **Déduit :** entre la personne et chacune de ses activités, il existe un solde « qui doit quoi à qui », alimenté par les avances et prêts dans les deux sens. Il se lit comme une dette ou une créance interne, distincte des dettes envers des tiers.
-- **Ouvert :** profondeur d'une activité dans la première version (question mal formulée, à reposer).
+- **Décidé :** un prêt entre la personne et son activité est une **vraie dette**, dans un sens ou dans l'autre (par exemple, Pierre prête à l'agence pour acheter un équipement et se fera rembourser). Elle se suit comme les autres : montant, remboursements partiels, reste à payer.
+- **Déduit :** dans la vue globale et le patrimoine, une dette interne s'annule (c'est le même propriétaire des deux côtés) pour éviter tout double comptage ; dans le tableau de bord de l'activité elle apparaît comme une dette, et dans la vue personnelle comme une créance (ou l'inverse).
+- **Décidé :** chaque activité a sa **vraie page**, un tableau de bord dédié avec ses propres chiffres (revenus, dépenses, argent disponible, dettes, projets). Même principe pour toutes : une agence, une boutique en ligne, etc.
 
 ## Dettes et créances
 
@@ -41,20 +43,18 @@ Document vivant. Il consigne les réponses de Pierre au questionnaire (`docs/QUE
 - **Décidé :** liste des échéances à venir **plus** alerte si le wallet prévu risque de ne pas avoir assez.
 - **Décidé :** saisie minimale = le montant seul. L'utilisateur complète tout de suite s'il a le temps, sinon plus tard, par exemple après un rappel.
 - **Décidé :** usage principal sur **téléphone** ; l'app sera installée sur l'écran d'accueil (notifications possibles).
-- **Décidé :** rappels dans l'app, par e-mail et/ou notification, **3 fois par jour à heures fixes**.
+- **Décidé :** rappels dans l'app, par e-mail et/ou notification, **3 fois par jour** : 8 h, 13 h et 20 h par défaut, que chacun peut modifier ou couper.
 - **Décidé :** l'assistant (à règles, sans IA libre) fait les cinq interventions proposées : classer une opération, rappeler une échéance, signaler un solde non vérifié depuis longtemps, proposer de noter les dépenses du jour, expliquer un chiffre du tableau de bord.
 
 ## Bêta
 
 - **Décidé :** les premiers testeurs sont Pierre, ses amis et sa famille. Pierre utilisera ses **vraies finances**.
+- **Décidé :** Pierre teste d'abord **seul** quelques semaines, puis on invite amis et famille.
+- **Décidé :** franc CFA d'Afrique de l'Ouest (XOF) seulement au départ ; d'autres devises pourront s'ajouter ensuite.
 - **Décidé :** avant d'inviter des proches, tout doit fonctionner : inscription et connexion, isolation des données entre utilisateurs, saisie des opérations, échéances et rappels, activités, assistant, suppression ou export de ses données.
 - **Décidé :** prototype en mode démo d'abord ou construction directe sur la vraie base : les deux conviennent à Pierre.
 - **Préférence de Pierre** pour les premières fonctions : plusieurs wallets avec soldes à vérifier, activités séparées, dettes et créances.
 
-## Questions de suivi (ouvertes)
+## Questions ouvertes
 
-1. **Activités.** Quand l'utilisateur crée une activité (« Agence »), a-t-elle dès la première version sa propre page avec ses chiffres (revenus, dépenses, argent disponible, dettes, projets), ou commence-t-on par une étiquette sur les opérations, la page venant ensuite ?
-2. **Motifs d'achat et budgets.** Ni les motifs d'achat (besoin, plaisir, impulsion…) ni les budgets par catégorie n'ont été cochés. On les garde, on les repousse, ou on les retire ?
-3. **Rappels pour un large public.** Trois rappels par jour à heures fixes par défaut (par exemple 8 h, 13 h et 20 h), que chacun peut ensuite modifier ou couper ?
-4. **Ordre d'ouverture.** Pierre utilise d'abord seul l'app avec ses vraies finances pendant quelques semaines, avant d'inviter amis et famille ?
-5. **Monnaie et pays.** Pour un large public : franc CFA d'Afrique de l'Ouest (XOF) seulement, aussi celui d'Afrique centrale (XAF), ou plusieurs devises dans un même compte ?
+Aucune pour l'instant. Prochaine étape : le modèle produit détaillé (`docs/MODELE_PRODUIT.md`), à relire avec Pierre.
