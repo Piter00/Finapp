@@ -69,7 +69,7 @@ Un **objectif** (rembourser mes dettes, épargner 500 000 F) ou un **projet** (a
 
 ### Budgets
 
-Montant mensuel par catégorie, comme aujourd'hui. **Question 2** : budgets pour l'espace personnel seulement, ou pour chaque espace ?
+Montant mensuel par catégorie, **dans chaque espace** (personnel et chaque activité), choisi par l'utilisateur. Chaque espace devient ainsi un petit espace de gestion financière complet. _(Décidé par Pierre.)_
 
 ### Leçons
 
@@ -86,7 +86,7 @@ Pour un espace et un lieu, la **part de l'espace** = somme de ses opérations da
 | **À clarifier**                 | Parts non attribuées + opérations sans espace, affichées à part                                                      |
 | **Échéances à venir**           | Échéances des 30 prochains jours                                                                                     |
 | **Alerte de solde**             | Si (solde du lieu prévu − échéances déjà prévues sur ce lieu avant la date) < montant de l'échéance                  |
-| **Patrimoine** (vue d'ensemble) | Lieux + autres biens déclarés + créances envers des tiers − dettes envers des tiers. Les dettes internes s'annulent  |
+| **Patrimoine** (vue d'ensemble) | Lieux + créances envers des tiers − dettes envers des tiers. Les dettes internes s'annulent                          |
 | **Patrimoine** (d'un espace)    | Parts de l'espace + créances − dettes, dettes internes comprises                                                     |
 | **Fiabilité** d'un chiffre      | Part de ce chiffre qui repose sur des soldes vérifiés depuis moins de 7 jours ; affichée en clair (« 80 % vérifié ») |
 
@@ -96,7 +96,7 @@ Les dettes ne sont pas retirées du libre : elles sont affichées à côté, ave
 
 Pour l'objectif prioritaire, l'app montre : où j'en suis, combien il reste, et une proposition de rythme (« en mettant 40 000 F de côté par mois, tu y es en mars »).
 
-Pour l'objectif « sortir de mes dettes » : total restant, progression de la semaine, et une **suggestion d'ordre** de remboursement. **Question 3** : quelle logique par défaut ? (a) la plus petite d'abord, pour des victoires rapides ; (b) la plus proche de son échéance ; (c) ta priorité seulement. Dans tous les cas, l'utilisateur garde la main.
+Pour l'objectif « sortir de mes dettes » : total restant, progression de la semaine, et une **suggestion d'ordre** de remboursement. Logique par défaut **à valider** : d'abord la priorité choisie par l'utilisateur, puis, à priorité égale, l'échéance la plus proche. L'utilisateur garde toujours la main.
 
 ## 5. Les écrans
 
@@ -106,7 +106,7 @@ Pour l'objectif « sortir de mes dettes » : total restant, progression de la se
 4. **Lieux** : chaque lieu, son solde, son état, la répartition entre espaces, « vérifier mon solde ».
 5. **Dettes et créances** : liste, reste à payer, priorité, plan de remboursement, messages WhatsApp.
 6. **Échéances** : calendrier ou liste, alertes de solde.
-7. **Patrimoine** : liquidités, épargnes, réserves par objectif et par projet, créances, dettes, autres biens.
+7. **Patrimoine** (financier seulement) : liquidités, épargnes, réserves par objectif et par projet, créances, dettes.
 8. **Apprendre** : parcours de leçons.
 9. **Réglages** : profil, espaces, heures des rappels, export et suppression des données.
 
@@ -147,8 +147,8 @@ Chaque lot est testé par Pierre avant le suivant. Budgets, motifs et ton « tu 
 
 ## 9. Questions
 
-1. **Mouvement entre espaces** : faut-il un type d'opération « l'argent passe de l'agence à moi » (rémunération, apport), distinct d'un prêt ?
-2. **Budgets** : pour l'espace personnel seulement, ou pour chaque espace ?
-3. **Ordre de remboursement suggéré** : plus petite d'abord, plus proche échéance, ou ta priorité seulement ?
-4. **Le mot « espace »** te convient-il ?
-5. **Autres biens** (terrain, moto, stock d'une boutique…) dans le patrimoine dès la bêta, ou plus tard ?
+1. **Mouvement entre espaces** : faut-il un type d'opération « l'argent passe de l'agence à moi » (rémunération, apport), distinct d'un prêt ? _(Reformulée dans le fil.)_
+2. **Nom des espaces** : « espace » accepté ; Pierre propose « Room » (l'app est la maison, on passe d'une pièce à l'autre). À trancher.
+3. **Ordre de remboursement** : confirmer la logique par défaut (priorité, puis échéance la plus proche).
+
+Décidé le 6 novembre : budgets dans chaque espace ; patrimoine **financier** seulement (pas de terrain, moto, stock).
