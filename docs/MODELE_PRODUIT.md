@@ -21,7 +21,7 @@ Principes qui guident chaque écran :
 
 Un **espace** regroupe l'argent d'une même vie économique. Chaque utilisateur a un espace **Personnel**, et peut créer autant d'espaces **Activité** qu'il veut (agence, boutique en ligne…). Chaque espace a son tableau de bord.
 
-**Nom affiché (décidé par Pierre) : Room.** L'app est la maison (**Home**, l'accueil), et chaque room est une pièce. **Les rooms et leurs noms sont créés par l'utilisateur** (par exemple « Business 1 », « Business Habit ») ; aucune room d'activité n'est imposée. **À valider :** une room personnelle est créée d'office à l'inscription, renommable, car la promesse et le « libre » personnel en dépendent. Les mots restent en anglais simple ; on les changera si les testeurs ne les comprennent pas. Dans ce document, « espace » et « room » désignent la même chose.
+**Nom affiché (décidé par Pierre) : Room.** L'app est la maison (**Home**, l'accueil), et chaque room est une pièce. **Les rooms et leurs noms sont créés par l'utilisateur** (par exemple « Business 1 », « Business Habit ») ; aucune room d'activité n'est imposée. Une room personnelle est créée d'office à l'inscription, renommable _(validé par Pierre)_. Les mots restent en anglais simple ; on les changera si les testeurs ne les comprennent pas. Dans ce document, « espace » et « room » désignent la même chose.
 
 ### Lieux d'argent
 
@@ -147,7 +147,18 @@ Chaque lot est testé par Pierre avant le suivant. Budgets, motifs et ton « tu 
 7. **Parcours de leçons.**
 8. **Export, suppression**, finitions, puis période de test seul, puis ouverture aux proches.
 
-## 9. Questions
+## 9. Cas pratique : lancement d'un produit avec pubs payées par carte
+
+Cas de Pierre (6 novembre 2026) : il lance un produit, a payé la confection, et une carte est prélevée chaque jour pour les publicités.
+
+- **La carte est un lieu.** Carte prépayée : son solde est l'argent rechargé ; une recharge depuis Wave est un transfert. Vraie carte de crédit : son solde est négatif, c'est une dette envers la banque ; la rembourser est un transfert depuis le compte bancaire.
+- **Chaque prélèvement pub** = sortie du lieu « Carte », dans la room de l'activité, catégorie « Publicité », rattachée au **projet** « Lancement produit ».
+- **Prélèvements quotidiens à montant variable** : une échéance récurrente « Pub, environ 5 000 F par jour, sur la Carte » prépare l'opération chaque jour ; l'utilisateur confirme ou corrige le montant d'un geste, ou confirme plusieurs jours d'un coup.
+- **La confection** = sortie de la room de l'activité, rattachée au même projet.
+- **Le projet fait son bilan** : total investi (confection + pubs), ventes rattachées, résultat. _(Proposition à valider.)_
+- **Si la carte ou l'argent est personnel** alors que la dépense est pour l'activité, l'app demande : prêt de toi à l'activité (dette interne), apport, ou à clarifier.
+
+## 10. Questions
 
 Aucune question ouverte sur le modèle au 6 novembre 2026. Décidé ce jour-là : budgets dans chaque room ; patrimoine financier seulement ; versement d'une activité = dépense de l'activité + revenu personnel ; l'argent d'une activité appartient à l'activité ; noms Room et Home ; ordre de remboursement par priorité puis échéance.
 
