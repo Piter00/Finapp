@@ -21,6 +21,31 @@ Application de gestion et d’éducation financière personnelle. Interface en f
 
 La clé service role ne doit jamais être placée dans une variable `NEXT_PUBLIC_`.
 
+## Organisation du code
+
+```
+src/
+  app/                 page, layout (ordre des feuilles CSS) et styles de base
+  components/
+    FinApp.tsx         assemble l'application : écrans, navigation, modales
+    AuthScreen.tsx     connexion, inscription, accès à la démo
+    Onboarding.tsx     premier paramétrage
+    navigation.tsx     barre latérale, en-tête, barre mobile
+    EntryModal.tsx     formulaire de saisie (mouvement, compte, budget, objectif, contribution)
+    LessonModal.tsx    lecture d'une leçon
+    ui/                petits composants réutilisables (Stat, Progress, Empty…)
+    views/             un fichier par écran (Dashboard, Accounts, Transactions…)
+  hooks/useFinApp.ts   session Supabase, chargement, enregistrement, mode démo
+  lib/                 types, constantes, formatage, calculs (finance.ts), leçons, données démo
+  styles/              CSS par zone
+```
+
+## Vérifications
+
+- `pnpm check` : typecheck, ESLint et Prettier.
+- `pnpm build` : compilation de production.
+- `pnpm format` : remet le code en forme.
+
 ## Données
 
 Le schéma contient `profiles`, `accounts`, `transactions`, `budgets`, `goals` et `goal_contributions`. Chaque table est protégée par RLS et liée à l’utilisateur authentifié. Les transactions et les contributions imposent aussi une clé étrangère composite pour rester dans les comptes et objectifs de ce même utilisateur.

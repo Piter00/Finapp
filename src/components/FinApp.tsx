@@ -1,82 +1,213 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
-import { LayoutDashboard, Wallet, ReceiptText, ChartNoAxesCombined, Target, BookOpen, Settings, Plus, ArrowUpRight, ArrowDownRight, Sparkles, LogOut, X, Trash2, ChevronRight, ShieldCheck, CircleHelp, Menu, Search, CalendarDays, Lightbulb, PiggyBank, CreditCard, TrendingUp } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { useFinApp } from '@/hooks/useFinApp';
+import { viewLabels } from '@/lib/constants';
+import { summarize } from '@/lib/finance';
+import { currentMonth, today } from '@/lib/format';
+import { lessons } from '@/lib/lessons';
+import type { FormValues, ModalKind, View } from '@/lib/types';
+import { AuthScreen } from './AuthScreen';
+import { EntryModal } from './EntryModal';
+import { LessonModal } from './LessonModal';
+import { BottomNav, Sidebar, Topbar } from './navigation';
+import { Onboarding } from './Onboarding';
+import { Toast } from './ui';
+import { Accounts } from './views/Accounts';
+import { Budgets } from './views/Budgets';
+import { Dashboard } from './views/Dashboard';
+import { Goals } from './views/Goals';
+import { Learn } from './views/Learn';
+import { Profile } from './views/Profile';
+import { Transactions } from './views/Transactions';
+import { newTransaction, type OpenEntry, type ViewProps } from './views/types';
 
-type View = 'dashboard'|'accounts'|'transactions'|'budgets'|'goals'|'learn'|'profile';
-type Modal = 'transaction'|'account'|'budget'|'goal'|'contribution'|null;
-type Profile = {user_id?:string;full_name:string;currency:string;monthly_income:number;initial_savings:number;onboarding_complete:boolean};
-type Account = {id:string;user_id?:string;name:string;kind:string;opening_balance:number};
-type Transaction = {id:string;user_id?:string;account_id:string;kind:'income'|'expense';amount:number;category:string;description:string;behavior:string|null;occurred_on:string};
-type Budget = {id:string;user_id?:string;category:string;month:string;amount:number};
-type Goal = {id:string;user_id?:string;name:string;target_amount:number;target_date:string|null};
-type Contribution = {id:string;user_id?:string;goal_id:string;amount:number;contributed_on:string};
-type Data = {profile:Profile;accounts:Account[];transactions:Transaction[];budgets:Budget[];goals:Goal[];contributions:Contribution[]};
-const expenseCategories=['Logement','Alimentation','Transport','Factures','Santé','Famille','Loisirs','Shopping','Abonnements','Dettes','Épargne','Autres'];
-const incomeCategories=['Salaire','Freelance','Activité','Aide familiale','Autres'];
-const behaviors=['besoin','plaisir','habitude','impulsion','pression sociale','urgence'];
-const icons:Record<View,typeof Wallet>={dashboard:LayoutDashboard,accounts:Wallet,transactions:ReceiptText,budgets:ChartNoAxesCombined,goals:Target,learn:BookOpen,profile:Settings};
-const labels:Record<View,string>={dashboard:'Tableau de bord',accounts:'Mes comptes',transactions:'Mes dépenses',budgets:'Mon budget',goals:'Mes objectifs',learn:'Apprendre',profile:'Paramètres'};
-const today=()=>new Date().toLocaleDateString('en-CA');
-const month=()=>today().slice(0,7)+'-01';
-const money=(n:number)=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(Math.round(n))+' F CFA';
-const shortMoney=(n:number)=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(Math.round(n));
-const uid=()=>crypto.randomUUID();
-const fmtDate=(s:string)=>new Date(`${s}T12:00:00`).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
-const seed=():Data=>{const m=today().slice(0,7), d=(day:number)=>`${m}-${String(day).padStart(2,'0')}`;const a='demo-main',s='demo-savings';return {profile:{full_name:'Alex',currency:'XOF',monthly_income:450000,initial_savings:680000,onboarding_complete:true},accounts:[{id:a,name:'Compte principal',kind:'checking',opening_balance:210000},{id:s,name:'Épargne',kind:'savings',opening_balance:680000}],transactions:[{id:uid(),account_id:a,kind:'income',amount:450000,category:'Salaire',description:'Salaire du mois',behavior:null,occurred_on:d(2)},{id:uid(),account_id:a,kind:'expense',amount:135000,category:'Logement',description:'Loyer',behavior:'besoin',occurred_on:d(3)},{id:uid(),account_id:a,kind:'expense',amount:48000,category:'Alimentation',description:'Courses de la semaine',behavior:'besoin',occurred_on:d(7)},{id:uid(),account_id:a,kind:'expense',amount:18000,category:'Transport',description:'Déplacements',behavior:'habitude',occurred_on:d(10)},{id:uid(),account_id:a,kind:'expense',amount:15000,category:'Loisirs',description:'Sortie entre amis',behavior:'plaisir',occurred_on:d(13)},{id:uid(),account_id:a,kind:'expense',amount:12000,category:'Shopping',description:'Achat spontané',behavior:'impulsion',occurred_on:d(15)},{id:uid(),account_id:a,kind:'expense',amount:22000,category:'Factures',description:'Internet et électricité',behavior:'besoin',occurred_on:d(17)}],budgets:[{id:uid(),category:'Logement',month:month(),amount:150000},{id:uid(),category:'Alimentation',month:month(),amount:90000},{id:uid(),category:'Transport',month:month(),amount:40000},{id:uid(),category:'Loisirs',month:month(),amount:35000},{id:uid(),category:'Shopping',month:month(),amount:25000}],goals:[{id:'g1',name:"Fonds d’urgence",target_amount:1000000,target_date:null},{id:'g2',name:'Vacances',target_amount:500000,target_date:null},{id:'g3',name:'Nouvel ordinateur',target_amount:700000,target_date:null}],contributions:[{id:uid(),goal_id:'g1',amount:340000,contributed_on:d(5)},{id:uid(),goal_id:'g2',amount:120000,contributed_on:d(8)},{id:uid(),goal_id:'g3',amount:95000,contributed_on:d(14)}]}};
-const lessons=[{title:'Les bases de la finance personnelle',tag:'Débutant',minutes:5,emoji:'🌱',body:'Gérer son argent commence par une image claire de ce qui entre et sort. Note tes revenus, tes dépenses fixes et tes dépenses variables. Le but n’est pas de te juger : c’est de voir où tu peux agir, un petit pas à la fois.'},{title:'Comprendre son budget',tag:'Budget',minutes:4,emoji:'🧭',body:'Un budget est un plan souple pour ton argent. Commence par couvrir les besoins essentiels, puis réserve une part pour tes projets et tes plaisirs. Si une catégorie déborde, ajuste le mois suivant sans culpabiliser.'},{title:'Épargner efficacement',tag:'Épargne',minutes:6,emoji:'🌿',body:'Une petite somme mise de côté régulièrement crée une habitude solide. Choisis un montant réaliste, même modeste, et donne un nom à ton objectif. Un fonds d’urgence aide à absorber les imprévus.'},{title:'Éviter les pièges courants',tag:'Habitudes',minutes:5,emoji:'💡',body:'Avant une dépense non prévue, prends une courte pause. Demande-toi si elle répond à un besoin, à un plaisir choisi ou à une impulsion. Cette question simple te redonne le choix.'}];
-const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const supabase:SupabaseClient|null=supabaseUrl&&supabaseKey?createClient(supabaseUrl,supabaseKey):null;
+type ModalState = { kind: ModalKind; initial: FormValues; goalId: string } | null;
 
-export default function FinApp(){
- const [user,setUser]=useState<User|null>(null),[authReady,setAuthReady]=useState(false),[demo,setDemo]=useState(false),[data,setData]=useState<Data|null>(null),[view,setView]=useState<View>('dashboard'),[modal,setModal]=useState<Modal>(null),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[authMode,setAuthMode]=useState<'signin'|'signup'>('signin'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[authName,setAuthName]=useState(''),[mobileMenu,setMobileMenu]=useState(false),[lesson,setLesson]=useState<number|null>(null),[selectedGoal,setSelectedGoal]=useState<string>('');
- const [form,setForm]=useState<Record<string,string>>({});
- const update=(k:string,v:string)=>setForm(f=>({...f,[k]:v}));
- const flash=(s:string)=>{setNotice(s);setTimeout(()=>setNotice(''),4500)};
- const load=useCallback(async(u:User)=>{if(!supabase)return;const tables=['profiles','accounts','transactions','budgets','goals','goal_contributions'] as const;const result=await Promise.all(tables.map(t=>supabase.from(t).select('*').eq('user_id',u.id)));const bad=result.find(r=>r.error);if(bad?.error){flash(`Chargement impossible : ${bad.error.message}`);return}const [p,a,t,b,g,c]=result.map(r=>r.data||[]);setData({profile:(p[0] as Profile)||{full_name:u.user_metadata?.full_name||'',currency:'XOF',monthly_income:0,initial_savings:0,onboarding_complete:false},accounts:a as Account[],transactions:t as Transaction[],budgets:b as Budget[],goals:g as Goal[],contributions:c as Contribution[]})},[]);
- useEffect(()=>{const saved=localStorage.getItem('finapp-demo-v1');if(saved){try{setData(JSON.parse(saved));setDemo(true)}catch{localStorage.removeItem('finapp-demo-v1')}}if(!supabase){setAuthReady(true);return}supabase.auth.getUser().then(({data:{user}})=>{setUser(user);if(user){setDemo(false);load(user)}setAuthReady(true)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{const u=session?.user||null;setUser(u);if(u){setDemo(false);localStorage.removeItem('finapp-demo-v1');setTimeout(()=>load(u),0)}else if(!localStorage.getItem('finapp-demo-v1'))setData(null)});return()=>subscription.unsubscribe()},[load]);
- useEffect(()=>{if(demo&&data)localStorage.setItem('finapp-demo-v1',JSON.stringify(data))},[demo,data]);
- const save=async(table:string,record:Record<string,unknown>,operation:'insert'|'upsert'='insert')=>{if(demo){const key=table==='goal_contributions'?'contributions':table==='profiles'?'profile':table as keyof Data;setData(current=>{if(!current)return current;if(key==='profile')return {...current,profile:{...current.profile,...record} as Profile};const arr=current[key] as unknown as Record<string,unknown>[];const item:Record<string,unknown>={id:uid(),...record};return {...current,[key]:operation==='upsert'?[...arr.filter(x=>x.category!==item.category||x.month!==item.month),item]:[...arr,item]}});return}if(!supabase||!user)throw Error('Connecte-toi pour enregistrer');const payload={...record,user_id:user.id};const q=operation==='upsert'?supabase.from(table).upsert(payload,{onConflict:table==='budgets'?'user_id,category,month':'user_id'}):supabase.from(table).insert(payload);const {error}=await q;if(error)throw error;await load(user)};
- const remove=async(table:string,id:string)=>{if(!confirm('Supprimer cet élément ?'))return;try{if(demo){const key=table==='goal_contributions'?'contributions':table as keyof Data;setData(current=>{if(!current)return current;return {...current,[key]:(current[key] as unknown as {id:string}[]).filter(x=>x.id!==id),...(table==='goals'?{contributions:current.contributions.filter(x=>x.goal_id!==id)}:{}),...(table==='accounts'?{transactions:current.transactions.filter(x=>x.account_id!==id)}:{})}})}else if(supabase&&user){const {error}=await supabase.from(table).delete().eq('id',id).eq('user_id',user.id);if(error)throw error;await load(user)}flash('Élément supprimé')}catch(e){flash((e as Error).message)}};
- const auth=async(e:React.FormEvent)=>{e.preventDefault();if(!supabase){flash('Connexion indisponible pour le moment');return}setBusy(true);const r=authMode==='signup'?await supabase.auth.signUp({email,password,options:{data:{full_name:authName}}}):await supabase.auth.signInWithPassword({email,password});setBusy(false);if(r.error){flash(r.error.message);return}if(authMode==='signup'&&!r.data.session)flash('Vérifie ton e-mail pour activer ton compte.');else if(r.data.user){setUser(r.data.user);setDemo(false);await load(r.data.user)}};
- const startDemo=()=>{const sample=seed();setData(sample);setDemo(true);setView('dashboard');flash('Mode démo actif — tes essais restent dans ce navigateur.')};
- const signout=async()=>{if(demo){localStorage.removeItem('finapp-demo-v1');setDemo(false);setData(null)}else{await supabase?.auth.signOut();setUser(null);setData(null)}setView('dashboard')};
- const onboarding=async(e:React.FormEvent)=>{e.preventDefault();if(!data)return;setBusy(true);try{await save('profiles',{full_name:form.name||'Mon espace',currency:'XOF',monthly_income:Number(form.income)||0,initial_savings:Number(form.savings)||0,onboarding_complete:true},'upsert');await save('accounts',{name:'Compte principal',kind:'checking',opening_balance:Number(form.balance)||0});flash('Bienvenue dans FinApp !')}catch(err){flash((err as Error).message)}finally{setBusy(false)}};
- const submit=async(e:React.FormEvent)=>{e.preventDefault();if(!data||!modal)return;setBusy(true);try{if(modal==='transaction'){if(!form.account_id)throw Error('Choisis un compte');await save('transactions',{account_id:form.account_id,kind:form.kind||'expense',amount:Number(form.amount),category:form.category||'Autres',description:form.description||'',behavior:form.kind==='income'?null:form.behavior||null,occurred_on:form.date||today()})}if(modal==='account')await save('accounts',{name:form.name,kind:form.kind||'cash',opening_balance:Number(form.balance)||0});if(modal==='budget')await save('budgets',{category:form.category,month:month(),amount:Number(form.amount)},'upsert');if(modal==='goal')await save('goals',{name:form.name,target_amount:Number(form.amount),target_date:form.date||null});if(modal==='contribution')await save('goal_contributions',{goal_id:selectedGoal,amount:Number(form.amount),contributed_on:form.date||today()});setModal(null);setForm({});flash('Enregistré avec succès')}catch(err){flash((err as Error).message)}finally{setBusy(false)}};
- const open=(m:Modal,values:Record<string,string>={})=>{setForm(values);setModal(m)};
- const nowMonth=month().slice(0,7);
- const monthly=data?.transactions.filter(t=>t.occurred_on.slice(0,7)===nowMonth)||[];
- const income=monthly.filter(t=>t.kind==='income').reduce((n,t)=>n+Number(t.amount),0),expense=monthly.filter(t=>t.kind==='expense').reduce((n,t)=>n+Number(t.amount),0);
- const balance=data?.accounts.reduce((n,a)=>n+Number(a.opening_balance)+data.transactions.filter(t=>t.account_id===a.id).reduce((v,t)=>v+(t.kind==='income'?1:-1)*Number(t.amount),0),0)||0;
- const chart=(()=>{const tx=[...(data?.transactions||[])].sort((a,b)=>a.occurred_on.localeCompare(b.occurred_on));let running=data?.accounts.reduce((sum,a)=>sum+Number(a.opening_balance),0)||0;const values=[running,...tx.map(t=>(running+=(t.kind==='income'?1:-1)*Number(t.amount)))];const lo=Math.min(...values),hi=Math.max(...values),span=Math.max(1,hi-lo);const points=values.map((v,i)=>`${values.length===1?0:i*500/(values.length-1)},${150-(v-lo)/span*115}`);return {line:'M'+points.join(' L'),area:'M'+points.join(' L')+' L500,175 L0,175Z'}})();
- const categoryTotals=expenseCategories.map(category=>({category,total:monthly.filter(t=>t.kind==='expense'&&t.category===category).reduce((n,t)=>n+Number(t.amount),0)})).filter(x=>x.total>0).sort((a,b)=>b.total-a.total);
- const donutGradient=expense?(()=>{let start=0;const colors=['#2780e9','#1bb58b','#ffc453','#8a66b5','#f2715c','#8fa4b7'];const parts=categoryTotals.map((item,i)=>{const end=start+item.total/expense*100;const segment=`${colors[i%colors.length]} ${start}% ${end}%`;start=end;return segment});return `conic-gradient(${parts.join(',')})`})():'#e9f3f4';
- const maxCategory=categoryTotals[0];const budgetTotal=data?.budgets.filter(b=>b.month===month()).reduce((n,b)=>n+Number(b.amount),0)||0;const budgetSpent=data?.budgets.filter(b=>b.month===month()).reduce((n,b)=>n+(categoryTotals.find(x=>x.category===b.category)?.total||0),0)||0;
- const impulse=monthly.filter(t=>t.kind==='expense'&&t.behavior==='impulsion').reduce((n,t)=>n+Number(t.amount),0);
- const insights=[budgetTotal?`Tu as utilisé ${Math.round(budgetSpent/budgetTotal*100)} % de tes budgets mensuels.`:'Crée un budget pour suivre tes dépenses chaque mois.',maxCategory?`${maxCategory.category} représente ${Math.round(maxCategory.total/expense*100)} % de tes dépenses ce mois-ci.`:'Ajoute une dépense pour découvrir tes catégories principales.',impulse?`${money(impulse)} de dépenses ont été associées à une impulsion ce mois-ci.`:'Indique parfois le motif de tes dépenses pour mieux comprendre tes habitudes.'];
- const contributions=(id:string)=>data?.contributions.filter(c=>c.goal_id===id).reduce((n,c)=>n+Number(c.amount),0)||0;
- const navigate=(v:View)=>{setView(v);setMobileMenu(false);window.scrollTo({top:0,behavior:'smooth'})};
- if(!authReady)return <div className="loading">FinApp charge votre espace…</div>;
- if(!data)return <div className="auth-page"><div className="auth-art"><Brand large/><div className="auth-copy"><span className="eyebrow light">VOTRE ARGENT, VOTRE RYTHME</span><h1>De meilleures habitudes.<br/>Un avenir plus serein.</h1><p>Gérez, comprenez, apprenez et avancez. Un espace simple pour reprendre la main sur votre argent.</p><div className="auth-pill">✦ Une vie financière plus libre</div></div><div className="hills"><i/><i/><i/></div></div><div className="auth-panel"><div className="auth-box"><div className="mobile-brand"><Brand/></div><span className="eyebrow">BIENVENUE SUR FINAPP</span><h2>{authMode==='signin'?'Ravi de vous revoir':'Commençons ensemble'}</h2><p className="muted">{authMode==='signin'?'Connectez-vous pour retrouver votre espace financier.':'Créez votre espace personnel en quelques instants.'}</p><form onSubmit={auth} className="stack">{authMode==='signup'&&<label>Votre prénom<input required value={authName} onChange={e=>setAuthName(e.target.value)} placeholder="Votre prénom"/></label>}<label>Adresse e-mail<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="vous@exemple.com"/></label><label>Mot de passe<input required type="password" minLength={6} value={password} onChange={e=>setPassword(e.target.value)} placeholder="6 caractères minimum"/></label><button className="primary full" disabled={busy}>{busy?'Un instant…':authMode==='signin'?'Se connecter':'Créer mon compte'} <ArrowUpRight size={17}/></button></form><div className="auth-switch">{authMode==='signin'?'Vous débutez ?':'Déjà un compte ?'} <button onClick={()=>setAuthMode(authMode==='signin'?'signup':'signin')}>{authMode==='signin'?'Créer un compte':'Se connecter'}</button></div><div className="divider">ou</div><button className="outline full" onClick={startDemo}>Explorer la démo <ChevronRight size={16}/></button><p className="fine">La démo est locale à ce navigateur. Aucun compte requis.</p></div></div>{notice&&<div className="toast">{notice}</div>}</div>;
- if(!data.profile.onboarding_complete)return <div className="onboard"><Brand/><div className="onboard-card"><span className="eyebrow">PREMIER PAS</span><h1>Faisons connaissance</h1><p className="muted">Quelques repères suffisent pour personnaliser votre tableau de bord. Vous pourrez les ajuster plus tard.</p><form onSubmit={onboarding} className="stack"><label>Comment vous appeler ?<input required value={form.name||''} onChange={e=>update('name',e.target.value)} placeholder="Votre prénom"/></label><label>Revenu mensuel estimé (F CFA)<input type="number" min="0" value={form.income||''} onChange={e=>update('income',e.target.value)} placeholder="450 000"/></label><label>Solde actuel de votre compte (F CFA)<input type="number" min="0" value={form.balance||''} onChange={e=>update('balance',e.target.value)} placeholder="125 000"/></label><label>Épargne actuelle (F CFA)<input type="number" min="0" value={form.savings||''} onChange={e=>update('savings',e.target.value)} placeholder="50 000"/></label><button disabled={busy} className="primary full">Accéder à mon espace <ArrowUpRight size={17}/></button></form></div>{notice&&<div className="toast">{notice}</div>}</div>;
- return <div className="app-shell"><aside className={`sidebar ${mobileMenu?'open':''}`}><div className="side-top"><Brand/><button className="icon-btn close-menu" onClick={()=>setMobileMenu(false)}><X size={20}/></button></div><nav className="side-nav">{(['dashboard','accounts','transactions','budgets','goals','learn'] as View[]).map(v=>{const Icon=icons[v];return <button key={v} className={`nav-item ${view===v?'active':''}`} onClick={()=>navigate(v)}><Icon size={18}/><span>{labels[v]}</span></button>})}</nav><div className="side-bottom"><button className={`nav-item ${view==='profile'?'active':''}`} onClick={()=>navigate('profile')}><Settings size={18}/> Paramètres</button><div className="side-tip"><span>✦</span><strong>Petits pas,<br/>grands changements.</strong></div></div></aside><div className="main-wrap"><header className="topbar"><div className="top-left"><button className="icon-btn menu-btn" onClick={()=>setMobileMenu(true)}><Menu size={22}/></button><span className="top-motto">Gérez <b>•</b> Comprenez <b>•</b> Apprenez <b>•</b> Avancez</span></div><div className="top-actions"><span className="demo-badge">{demo?'Mode démo':'Espace privé'}</span><button className="avatar" onClick={()=>navigate('profile')}>{data.profile.full_name.slice(0,1).toUpperCase()||'F'}</button></div></header><main className="content"><div className="page-heading"><div><span className="eyebrow">{view==='dashboard'?'VOTRE VUE D’ENSEMBLE':labels[view].toUpperCase()}</span><h1>{view==='dashboard'?`Bonjour ${data.profile.full_name||'vous'} !`:labels[view]}</h1><p>{view==='dashboard'?"De meilleures habitudes aujourd’hui, un avenir plus serein.":view==='learn'?'Quelques minutes pour mieux comprendre votre argent.':view==='profile'?'Votre espace, à votre façon.':'Gardez le cap, un pas à la fois.'}</p></div>{view==='dashboard'&&<button className="primary" onClick={()=>open('transaction',{kind:'expense',account_id:data.accounts[0]?.id||'',category:'Alimentation'})}><Plus size={17}/> Ajouter une dépense</button>}</div>
- {view==='dashboard'&&<><div className="stats"><Stat icon={Wallet} tone="blue" title="Solde total" value={money(balance)} foot="Tous vos comptes"/><Stat icon={ArrowUpRight} tone="green" title="Revenus du mois" value={money(income)} foot="Ce mois-ci"/><Stat icon={ArrowDownRight} tone="red" title="Dépenses du mois" value={money(expense)} foot={income?`${Math.round(expense/income*100)} % des revenus`:'Ce mois-ci'}/><Stat icon={PiggyBank} tone="sky" title="Épargne déclarée" value={money(data.profile.initial_savings)} foot="Votre réserve initiale"/></div><div className="dashboard-grid"><section className="card spend-card"><CardTitle title="Mes dépenses ce mois-ci" action="Voir le détail" onClick={()=>navigate('transactions')}/><div className="spend-body"><div className="donut" style={{background:donutGradient}}><div><strong>{shortMoney(expense)}</strong><small>F CFA</small></div></div><div className="legend">{categoryTotals.length?categoryTotals.slice(0,5).map((x,i)=><div key={x.category}><span className={`dot dot-${i}`}/><span>{x.category}</span><strong>{shortMoney(x.total)}</strong><small>{Math.round(x.total/expense*100)} %</small></div>):<p className="muted">Vos dépenses apparaîtront ici.</p>}</div></div></section><section className="card trend-card"><CardTitle title="Votre trajectoire" action="Voir mes comptes" onClick={()=>navigate('accounts')}/><div className="trend"><div className="trend-value">{money(balance)}<span>Solde actuel</span></div><svg viewBox="0 0 500 175" preserveAspectRatio="none" aria-label="Évolution calculée du solde"><defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#22bc93" stopOpacity=".28"/><stop offset="1" stopColor="#22bc93" stopOpacity="0"/></linearGradient></defs><path d={chart.area} fill="url(#fill)"/><path d={chart.line} fill="none" stroke="#16a77c" strokeWidth="3"/></svg><div className="trend-labels"><span>Début</span><span>Ce mois</span><span>Aujourd’hui</span></div><p className="fine">Calculé à partir des soldes initiaux et des mouvements saisis.</p></div></section></div><div className="dashboard-grid lower"><section className="card"><CardTitle title="Mes objectifs" action="Voir tous" onClick={()=>navigate('goals')}/><div className="goal-mini-grid">{data.goals.slice(0,3).map(g=><div className="goal-mini" key={g.id}><div className="goal-icon"><Target size={18}/></div><strong>{g.name}</strong><Progress value={contributions(g.id)} max={Number(g.target_amount)}/><small>{shortMoney(contributions(g.id))} / {shortMoney(Number(g.target_amount))} <b>{Math.round(contributions(g.id)/Number(g.target_amount)*100)} %</b></small></div>)}{!data.goals.length&&<Empty text="Votre premier objectif commence ici." action="Créer un objectif" onClick={()=>open('goal')}/>}</div></section><section className="card tip-card"><span className="tip-icon"><Lightbulb size={21}/></span><div><b>Conseil du jour</b><h3>Un petit geste aujourd’hui,<br/>un grand impact demain !</h3><p>Essayez de mettre de côté un montant réaliste à votre rythme.</p><button className="primary small" onClick={()=>navigate('learn')}>En savoir plus <ChevronRight size={15}/></button></div></section></div><section className="learn-banner"><div className="banner-icon"><BookOpen size={28}/></div><div><h3>Apprendre avec FinApp</h3><p>Des conseils simples et des leçons courtes pour améliorer votre vie financière, à votre rythme.</p><button className="white-btn" onClick={()=>navigate('learn')}>Voir les leçons <ArrowUpRight size={15}/></button></div><div className="banner-shape"/></section><section className="insight-row">{insights.map((s,i)=><div className="insight" key={i}><Sparkles size={18}/>{s}</div>)}</section></>}
- {view==='accounts'&&<><div className="section-heading"><div><h2>Vos comptes</h2><p>Suivez vos soldes au même endroit.</p></div><button className="primary" onClick={()=>open('account')}><Plus size={17}/> Ajouter un compte</button></div><div className="account-grid">{data.accounts.map(a=>{const b=Number(a.opening_balance)+data.transactions.filter(t=>t.account_id===a.id).reduce((n,t)=>n+(t.kind==='income'?1:-1)*Number(t.amount),0);return <div className="account-card" key={a.id}><div className="account-mark"><Wallet size={22}/></div><span>{a.kind==='savings'?'Épargne':a.kind==='checking'?'Compte courant':'Espèces'}</span><h3>{a.name}</h3><strong>{money(b)}</strong><div className="account-actions"><button onClick={()=>open('transaction',{kind:'income',account_id:a.id,category:'Salaire'})}>+ Revenu</button><button onClick={()=>open('transaction',{kind:'expense',account_id:a.id,category:'Alimentation'})}>− Dépense</button></div><button className="delete-btn" title="Supprimer" onClick={()=>remove('accounts',a.id)}><Trash2 size={15}/></button></div>})}</div><p className="fine">Le solde est calculé à partir du solde initial et des transactions. Les contributions aux objectifs sont un suivi de progression, sans débit automatique d’un compte.</p></>}
- {view==='transactions'&&<><div className="section-heading"><div><h2>Vos mouvements</h2><p>Chaque mouvement raconte une partie de votre histoire.</p></div><div className="button-row"><button className="outline" onClick={()=>open('transaction',{kind:'income',account_id:data.accounts[0]?.id||'',category:'Salaire'})}><ArrowUpRight size={17}/> Revenu</button><button className="primary" onClick={()=>open('transaction',{kind:'expense',account_id:data.accounts[0]?.id||'',category:'Alimentation'})}><Plus size={17}/> Dépense</button></div></div><div className="card list-card">{data.transactions.length?data.transactions.slice().sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)).map(t=><div className="transaction-row" key={t.id}><div className={`tx-icon ${t.kind}`}>{t.kind==='income'?<ArrowUpRight size={18}/>:<ArrowDownRight size={18}/>}</div><div className="tx-name"><strong>{t.description||t.category}</strong><span>{t.category} · {data.accounts.find(a=>a.id===t.account_id)?.name||'Compte'} {t.behavior?`· ${t.behavior}`:''}</span></div><span className="tx-date">{fmtDate(t.occurred_on)}</span><strong className={`tx-amount ${t.kind}`}>{t.kind==='income'?'+':'−'} {money(Number(t.amount))}</strong><button className="row-delete" title="Supprimer" onClick={()=>remove('transactions',t.id)}><Trash2 size={16}/></button></div>):<Empty text="Aucun mouvement pour le moment." action="Ajouter une transaction" onClick={()=>open('transaction',{kind:'expense',account_id:data.accounts[0]?.id||'',category:'Alimentation'})}/>}</div></>}
- {view==='budgets'&&<><div className="section-heading"><div><h2>Budgets de {new Date().toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</h2><p>Des repères pour choisir avec intention.</p></div><button className="primary" onClick={()=>open('budget',{category:'Alimentation'})}><Plus size={17}/> Définir un budget</button></div><div className="budget-summary card"><div className="budget-ring" style={{'--p':`${Math.min(100,budgetTotal?budgetSpent/budgetTotal*100:0)}%`} as React.CSSProperties}><div><strong>{money(budgetSpent)}</strong><small>sur {money(budgetTotal)}</small></div></div><div><span className="eyebrow">VUE DU MOIS</span><h2>{budgetTotal?money(Math.max(0,budgetTotal-budgetSpent)):'Fixez votre premier budget'}</h2><p>{budgetTotal?'Il vous reste sur vos budgets définis.':'Un budget par catégorie rend vos dépenses plus lisibles.'}</p></div></div><div className="budget-list">{data.budgets.filter(b=>b.month===month()).map(b=>{const spent=categoryTotals.find(x=>x.category===b.category)?.total||0;return <div className="card budget-item" key={b.id}><div className="budget-line"><strong>{b.category}</strong><span>{money(spent)} / {money(Number(b.amount))}</span><button className="row-delete" title="Supprimer" onClick={()=>remove('budgets',b.id)}><Trash2 size={16}/></button></div><Progress value={spent} max={Number(b.amount)} warn={spent>Number(b.amount)}/><small>{spent>Number(b.amount)?`Dépassement de ${money(spent-Number(b.amount))}`:`${Math.round(spent/Number(b.amount)*100)} % utilisé`}</small></div>})}{!data.budgets.filter(b=>b.month===month()).length&&<div className="card"><Empty text="Aucun budget pour ce mois." action="Créer un budget" onClick={()=>open('budget',{category:'Alimentation'})}/></div>}</div></>}
- {view==='goals'&&<><div className="section-heading"><div><h2>Construisez la suite</h2><p>Chaque contribution vous rapproche d’un projet qui compte.</p></div><button className="primary" onClick={()=>open('goal')}><Plus size={17}/> Nouvel objectif</button></div><div className="goals-grid">{data.goals.map(g=>{const amount=contributions(g.id),p=Math.min(100,Math.round(amount/Number(g.target_amount)*100));return <div className="card goal-card" key={g.id}><div className="goal-card-top"><span className="goal-icon"><Target size={22}/></span><button className="row-delete" title="Supprimer" onClick={()=>remove('goals',g.id)}><Trash2 size={16}/></button></div><h3>{g.name}</h3><p>{g.target_date?`Cible : ${fmtDate(g.target_date)}`:'Avancez à votre rythme'}</p><strong>{money(amount)} <small>/ {money(Number(g.target_amount))}</small></strong><Progress value={amount} max={Number(g.target_amount)}/><div className="goal-footer"><span>{p} % atteint</span><button className="text-link" onClick={()=>{setSelectedGoal(g.id);open('contribution')}}>Contribuer <ArrowUpRight size={15}/></button></div></div>})}{!data.goals.length&&<div className="card"><Empty text="Un projet devient concret avec un premier objectif." action="Créer un objectif" onClick={()=>open('goal')}/></div>}</div></>}
- {view==='learn'&&<><div className="learn-hero"><span className="eyebrow light">APPRENDRE À SON RYTHME</span><h2>Quelques minutes aujourd’hui.<br/>Plus de confiance demain.</h2><p>Des leçons courtes, claires et sans jargon.</p></div><div className="lesson-grid">{lessons.map((l,i)=><button className="lesson-card card" key={l.title} onClick={()=>setLesson(i)}><div className="lesson-illustration"><span>{l.emoji}</span><i/></div><div className="lesson-meta"><span>{l.tag}</span><span>{l.minutes} min</span></div><h3>{l.title}</h3><div className="lesson-cta">Lire la leçon <ArrowUpRight size={16}/></div></button>)}</div></>}
- {view==='profile'&&<><div className="profile-layout"><div className="card profile-card"><div className="profile-avatar">{data.profile.full_name.slice(0,1).toUpperCase()}</div><h2>{data.profile.full_name}</h2><p>{demo?'Compte de démonstration':user?.email}</p><div className="profile-line"><Wallet size={17}/> Devise <strong>Franc CFA (XOF)</strong></div><div className="profile-line"><ShieldCheck size={17}/> Données <strong>{demo?'Ce navigateur':'Espace privé'}</strong></div><button className="outline full" onClick={signout}><LogOut size={16}/> {demo?'Quitter la démo':'Se déconnecter'}</button></div><div className="card profile-settings"><h2>Vos repères financiers</h2><p className="muted">Mettez à jour les chiffres utilisés pour personnaliser votre espace.</p><form className="stack" onSubmit={async e=>{e.preventDefault();setBusy(true);try{await save('profiles',{full_name:form.name||data.profile.full_name,currency:'XOF',monthly_income:Number(form.income??data.profile.monthly_income),initial_savings:Number(form.savings??data.profile.initial_savings),onboarding_complete:true},'upsert');flash('Profil mis à jour')}catch(err){flash((err as Error).message)}finally{setBusy(false)}}}><label>Prénom<input value={form.name??data.profile.full_name} onChange={e=>update('name',e.target.value)} required/></label><label>Revenu mensuel estimé (F CFA)<input type="number" min="0" value={form.income??data.profile.monthly_income} onChange={e=>update('income',e.target.value)}/></label><label>Épargne déclarée (F CFA)<input type="number" min="0" value={form.savings??data.profile.initial_savings} onChange={e=>update('savings',e.target.value)}/></label><button className="primary" disabled={busy}>Enregistrer</button></form></div></div></>}
- </main></div><nav className="bottom-nav">{(['dashboard','accounts','budgets','goals','learn','profile'] as View[]).map(v=>{const Icon=icons[v];return <button className={view===v?'active':''} key={v} onClick={()=>navigate(v)}><Icon size={19}/><span>{v==='dashboard'?'Accueil':v==='accounts'?'Comptes':v==='budgets'?'Budget':v==='goals'?'Objectifs':v==='learn'?'Apprendre':'Profil'}</span></button>})}</nav>
- {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(null)}}><div className="modal-card"><div className="modal-head"><div><span className="eyebrow">FINAPP</span><h2>{modal==='transaction'?'Ajouter un mouvement':modal==='account'?'Nouveau compte':modal==='budget'?'Budget mensuel':modal==='goal'?'Nouvel objectif':'Contribuer à un objectif'}</h2></div><button className="icon-btn" onClick={()=>setModal(null)}><X size={20}/></button></div><form className="stack" onSubmit={submit}>{modal==='transaction'&&<><label>Type<select value={form.kind||'expense'} onChange={e=>{update('kind',e.target.value);update('category',e.target.value==='income'?'Salaire':'Alimentation')}}><option value="expense">Dépense</option><option value="income">Revenu</option></select></label><label>Compte<select value={form.account_id||''} required onChange={e=>update('account_id',e.target.value)}>{data.accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label><label>Catégorie<select value={form.category||((form.kind||'expense')==='expense'?'Alimentation':'Salaire')} onChange={e=>update('category',e.target.value)}>{((form.kind||'expense')==='expense'?expenseCategories:incomeCategories).map(c=><option key={c}>{c}</option>)}</select></label><label>Description<input value={form.description||''} onChange={e=>update('description',e.target.value)} placeholder="Ex. courses de la semaine"/></label>{(form.kind||'expense')==='expense'&&<label>Pourquoi cette dépense ? <span className="optional">facultatif</span><select value={form.behavior||''} onChange={e=>update('behavior',e.target.value)}><option value="">Je préfère ne pas préciser</option>{behaviors.map(b=><option key={b} value={b}>{b[0].toUpperCase()+b.slice(1)}</option>)}</select></label>}</>}{modal==='account'&&<><label>Nom du compte<input required maxLength={80} value={form.name||''} onChange={e=>update('name',e.target.value)} placeholder="Ex. Mon compte courant"/></label><label>Type<select value={form.kind||'cash'} onChange={e=>update('kind',e.target.value)}><option value="checking">Compte courant</option><option value="savings">Épargne</option><option value="cash">Espèces</option></select></label><label>Solde initial (F CFA)<input type="number" value={form.balance||''} onChange={e=>update('balance',e.target.value)} placeholder="0"/></label></>}{modal==='budget'&&<label>Catégorie<select required value={form.category||'Alimentation'} onChange={e=>update('category',e.target.value)}>{expenseCategories.map(c=><option key={c}>{c}</option>)}</select></label>}{modal==='goal'&&<label>Nom de l’objectif<input required maxLength={100} value={form.name||''} onChange={e=>update('name',e.target.value)} placeholder="Ex. Fonds d’urgence"/></label>}{['transaction','budget','goal','contribution'].includes(modal)&&<label>Montant (F CFA)<input required type="number" min="1" step="1" value={form.amount||''} onChange={e=>update('amount',e.target.value)} placeholder="Ex. 25 000"/></label>}{['transaction','goal','contribution'].includes(modal)&&<label>{modal==='goal'?'Date cible (facultatif)':'Date'}<input type="date" value={form.date||((modal==='transaction'||modal==='contribution')?today():'')} onChange={e=>update('date',e.target.value)}/></label>}<button disabled={busy} className="primary full">{busy?'Enregistrement…':'Enregistrer'} <ArrowUpRight size={16}/></button></form></div></div>}
- {lesson!==null&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setLesson(null)}}><article className="modal-card lesson-modal"><button className="icon-btn lesson-close" onClick={()=>setLesson(null)}><X size={20}/></button><div className="lesson-illustration"><span>{lessons[lesson].emoji}</span><i/></div><span className="eyebrow">{lessons[lesson].tag} · {lessons[lesson].minutes} MIN</span><h2>{lessons[lesson].title}</h2><p>{lessons[lesson].body}</p><button className="primary" onClick={()=>setLesson(null)}>J’ai compris <ChevronRight size={16}/></button></article></div>}
- {notice&&<div className="toast">{notice}</div>}</div>
+const subtitles: Partial<Record<View, string>> = {
+  dashboard: 'De meilleures habitudes aujourd’hui, un avenir plus serein.',
+  learn: 'Quelques minutes pour mieux comprendre votre argent.',
+  profile: 'Votre espace, à votre façon.',
+};
+
+export default function FinApp() {
+  const app = useFinApp();
+  const { user, authReady, demo, data, notice, flash, save } = app;
+  const [view, setView] = useState<View>('dashboard');
+  const [modal, setModal] = useState<ModalState>(null);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [lesson, setLesson] = useState<number | null>(null);
+  const summary = useMemo(() => (data ? summarize(data) : null), [data]);
+
+  const navigate = (v: View) => {
+    setView(v);
+    setMobileMenu(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const openEntry: OpenEntry = (kind, initial = {}, goalId = '') => setModal({ kind, initial, goalId });
+
+  /** Exécute une écriture et affiche le résultat (ou l'erreur) dans un toast. */
+  const run = async (action: () => Promise<void>, success: string) => {
+    try {
+      await action();
+      flash(success);
+    } catch (err) {
+      flash((err as Error).message);
+    }
+  };
+
+  const startDemo = () => {
+    app.startDemo();
+    setView('dashboard');
+  };
+  const signout = async () => {
+    await app.signout();
+    setView('dashboard');
+  };
+
+  const completeOnboarding = (form: FormValues) =>
+    run(async () => {
+      await save(
+        'profiles',
+        {
+          full_name: form.name || 'Mon espace',
+          currency: 'XOF',
+          monthly_income: Number(form.income) || 0,
+          initial_savings: Number(form.savings) || 0,
+          onboarding_complete: true,
+        },
+        'upsert',
+      );
+      await save('accounts', {
+        name: 'Compte principal',
+        kind: 'checking',
+        opening_balance: Number(form.balance) || 0,
+      });
+    }, 'Bienvenue dans FinApp !');
+
+  const submitEntry = (form: FormValues) =>
+    run(async () => {
+      if (!modal) return;
+      const amount = Number(form.amount);
+      switch (modal.kind) {
+        case 'transaction':
+          if (!form.account_id) throw Error('Choisis un compte');
+          await save('transactions', {
+            account_id: form.account_id,
+            kind: form.kind || 'expense',
+            amount,
+            category: form.category || 'Autres',
+            description: form.description || '',
+            behavior: form.kind === 'income' ? null : form.behavior || null,
+            occurred_on: form.date || today(),
+          });
+          break;
+        case 'account':
+          await save('accounts', {
+            name: form.name,
+            kind: form.kind || 'cash',
+            opening_balance: Number(form.balance) || 0,
+          });
+          break;
+        case 'budget':
+          await save('budgets', { category: form.category, month: currentMonth(), amount }, 'upsert');
+          break;
+        case 'goal':
+          await save('goals', { name: form.name, target_amount: amount, target_date: form.date || null });
+          break;
+        case 'contribution':
+          await save('goal_contributions', { goal_id: modal.goalId, amount, contributed_on: form.date || today() });
+          break;
+      }
+      setModal(null);
+    }, 'Enregistré avec succès');
+
+  if (!authReady) return <div className="loading">FinApp charge votre espace…</div>;
+
+  if (!data || !summary)
+    return (
+      <div className="auth-page">
+        <AuthScreen onAuthenticate={app.authenticate} onStartDemo={startDemo} />
+        <Toast message={notice} />
+      </div>
+    );
+
+  if (!data.profile.onboarding_complete)
+    return (
+      <div className="onboard">
+        <Onboarding onSubmit={completeOnboarding} />
+        <Toast message={notice} />
+      </div>
+    );
+
+  const saveProfile = (form: FormValues) =>
+    run(
+      () =>
+        save(
+          'profiles',
+          {
+            full_name: form.name || data.profile.full_name,
+            currency: 'XOF',
+            monthly_income: Number(form.income ?? data.profile.monthly_income),
+            initial_savings: Number(form.savings ?? data.profile.initial_savings),
+            onboarding_complete: true,
+          },
+          'upsert',
+        ),
+      'Profil mis à jour',
+    );
+
+  const viewProps: ViewProps = { data, summary, onNavigate: navigate, openEntry, onRemove: app.remove };
+
+  return (
+    <div className="app-shell">
+      <Sidebar view={view} onNavigate={navigate} open={mobileMenu} onClose={() => setMobileMenu(false)} />
+      <div className="main-wrap">
+        <Topbar
+          demo={demo}
+          initial={data.profile.full_name.slice(0, 1).toUpperCase() || 'F'}
+          onOpenMenu={() => setMobileMenu(true)}
+          onOpenProfile={() => navigate('profile')}
+        />
+        <main className="content">
+          <div className="page-heading">
+            <div>
+              <span className="eyebrow">
+                {view === 'dashboard' ? 'VOTRE VUE D’ENSEMBLE' : viewLabels[view].toUpperCase()}
+              </span>
+              <h1>{view === 'dashboard' ? `Bonjour ${data.profile.full_name || 'vous'} !` : viewLabels[view]}</h1>
+              <p>{subtitles[view] ?? 'Gardez le cap, un pas à la fois.'}</p>
+            </div>
+            {view === 'dashboard' && (
+              <button className="primary" onClick={() => openEntry('transaction', newTransaction(data, 'expense'))}>
+                <Plus size={17} /> Ajouter une dépense
+              </button>
+            )}
+          </div>
+          {view === 'dashboard' && <Dashboard {...viewProps} />}
+          {view === 'accounts' && <Accounts {...viewProps} />}
+          {view === 'transactions' && <Transactions {...viewProps} />}
+          {view === 'budgets' && <Budgets {...viewProps} />}
+          {view === 'goals' && <Goals {...viewProps} />}
+          {view === 'learn' && <Learn onOpenLesson={setLesson} />}
+          {view === 'profile' && (
+            <Profile profile={data.profile} demo={demo} email={user?.email} onSave={saveProfile} onSignout={signout} />
+          )}
+        </main>
+      </div>
+      <BottomNav view={view} onNavigate={navigate} />
+      {modal && (
+        <EntryModal
+          kind={modal.kind}
+          initial={modal.initial}
+          accounts={data.accounts}
+          onSubmit={submitEntry}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {lesson !== null && <LessonModal lesson={lessons[lesson]} onClose={() => setLesson(null)} />}
+      <Toast message={notice} />
+    </div>
+  );
 }
-
-function Brand({large=false}:{large?:boolean}){return <div className={`brand ${large?'large':''}`}><div className="brand-mark"><span/><span/></div><div><strong>Fin<span>App</span></strong>{large&&<small>Votre argent. Une vie plus libre.</small>}</div></div>}
-function Stat({icon:Icon,tone,title,value,foot}:{icon:typeof Wallet;tone:string;title:string;value:string;foot:string}){return <div className="stat card"><div className={`stat-icon ${tone}`}><Icon size={22}/></div><div><span>{title}</span><strong>{value}</strong><small>{foot}</small></div></div>}
-function CardTitle({title,action,onClick}:{title:string;action:string;onClick:()=>void}){return <div className="card-title"><h2>{title}</h2><button onClick={onClick}>{action} <ArrowUpRight size={15}/></button></div>}
-function Progress({value,max,warn=false}:{value:number;max:number;warn?:boolean}){return <div className="progress"><span className={warn?'warn':''} style={{width:`${Math.min(100,max?value/max*100:0)}%`}}/></div>}
-function Empty({text,action,onClick}:{text:string;action:string;onClick:()=>void}){return <div className="empty"><Target size={27}/><p>{text}</p><button className="text-link" onClick={onClick}>{action} <ArrowUpRight size={15}/></button></div>}
