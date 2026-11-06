@@ -2,6 +2,13 @@
 
 Application de gestion et d’éducation financière personnelle. Interface en français, montants en F CFA (XOF), responsive pour ordinateur et mobile.
 
+## Documentation
+
+- [`docs/CONTEXTE.md`](docs/CONTEXTE.md) : produit, infrastructure, données.
+- [`docs/ETAT_DES_LIEUX.md`](docs/ETAT_DES_LIEUX.md) : problèmes connus et priorités.
+- [`docs/JOURNAL.md`](docs/JOURNAL.md) : historique des sessions et décisions.
+- [`AGENTS.md`](AGENTS.md) : règles de travail pour les assistants IA (Claude, ChatGPT).
+
 ## Fonctionnalités
 
 - Authentification par e-mail et mot de passe avec Supabase Auth.
