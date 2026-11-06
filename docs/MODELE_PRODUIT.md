@@ -23,6 +23,10 @@ Un **espace** regroupe l'argent d'une même vie économique. Chaque utilisateur 
 
 **Nom affiché (décidé par Pierre) : Room.** L'app est la maison (**Home**, l'accueil), et chaque room est une pièce. **Les rooms et leurs noms sont créés par l'utilisateur** (par exemple « Business 1 », « Business Habit ») ; aucune room d'activité n'est imposée. Une room personnelle est créée d'office à l'inscription, renommable _(validé par Pierre)_. Les mots restent en anglais simple ; on les changera si les testeurs ne les comprennent pas. Dans ce document, « espace » et « room » désignent la même chose.
 
+**Regroupement de rooms (suggestion de Pierre, proposition à valider).** Des rooms de même nature peuvent être rangées dans un **groupe** (par exemple « E-commerce » avec Boutique 1 à Boutique 20). Le groupe a sa propre vue : chiffres clés cumulés (entrées, sorties, résultat, argent disponible, dettes) et une carte par room avec ses chiffres clés ; un clic ouvre le tableau de bord détaillé de la room. Chaque boutique reste une room à part entière (ses propres chiffres, budgets, projets) : on garde le détail et on gagne la vue d'ensemble. Les prêts entre rooms d'un même groupe s'annulent dans la vue du groupe. Une room peut aussi rester seule, hors groupe. Nom du groupe dans l'image de la maison : **à choisir** (par exemple « Floor », un étage de la maison).
+
+**Image.** Chaque room, groupe et lieu peut recevoir une photo, un logo ou, à défaut, une icône et une couleur choisies dans l'app. _(Suggestion de Pierre, retenue.)_ Les logos de marques (Wave, Orange Money…) ne sont pas fournis par l'app ; l'utilisateur peut importer sa propre image.
+
 ### Lieux d'argent
 
 Un **lieu** est l'endroit physique où se trouve l'argent : wallet (Wave, Orange Money…), banque, espèces, coffre, carte. Un lieu peut contenir l'argent de plusieurs espaces à la fois (le Wave de Pierre contient du personnel et de l'agence).
@@ -38,6 +42,8 @@ Le solde affiché = dernier solde de référence + opérations enregistrées dep
 ### Opérations
 
 Une opération a un **montant** (seul champ obligatoire) et peut ensuite recevoir : type, lieu, espace, catégorie, motif d'achat, date (par défaut : maintenant), personne, note. Tant qu'un champ utile manque, elle est marquée **à compléter**.
+
+Chaque opération complète a **un lieu et une room** (une entrée comme une sortie). Pour aller vite, l'app propose d'office le dernier lieu et la dernière room utilisés ; si l'utilisateur n'a pas le temps, l'opération reste « à compléter » et un rappel l'y ramène.
 
 Types :
 
@@ -69,13 +75,22 @@ Ce qui doit arriver à une date : abonnement, facture, remboursement de dette, c
 
 Un **objectif** (rembourser mes dettes, épargner 500 000 F) ou un **projet** (acheter un ordinateur pour l'agence) appartient à un espace. On peut y **réserver** de l'argent, dans un lieu donné. Pour chaque réserve, l'utilisateur choisit si elle réduit son argent libre (par défaut : oui). Un objectif est marqué **prioritaire**.
 
-### Budgets
+### Budgets et prévisionnel du mois
 
 Montant mensuel par catégorie, **dans chaque espace** (personnel et chaque activité), choisi par l'utilisateur. Chaque espace devient ainsi un petit espace de gestion financière complet. _(Décidé par Pierre.)_
 
+**Entrées et dépenses fixes (demande de Pierre).** Dans chaque room, l'utilisateur déclare ses **entrées fixes** du mois (salaire, loyer perçu, versement de l'agence…) et ses **dépenses fixes** (loyer, abonnements, électricité, remboursements prévus…), avec un jour du mois et un lieu si connus. Ce sont des échéances récurrentes : elles se rappellent et se confirment d'un geste comme les autres.
+
+Avec les budgets, elles donnent le **prévisionnel du mois** de chaque room :
+
+- ce que je devrais recevoir (entrées fixes) ;
+- ce que je dois payer (dépenses fixes) ;
+- ce que je prévois de dépenser (budgets variables : courses, transport…) ;
+- donc **ce que je devrais avoir en fin de mois**, comparé à ce que j'ai vraiment, au fil des jours (« prévu » face à « réel »).
+
 ### Leçons
 
-Parcours de leçons courtes à suivre dans l'ordre, avec progression enregistrée. Exemples en francs CFA, liés si possible aux notions de l'app (dettes, réserves, imprévus).
+Parcours de leçons courtes à suivre dans l'ordre, avec progression enregistrée. Exemples en francs CFA. **Premier module (décidé par Pierre) : les notions de l'app et des astuces** (rooms, lieux, libre, à clarifier, dettes internes, prévisionnel…), pour que chacun comprenne l'outil et le voie comme un allié de tous les jours. Les leçons de finance générale suivent.
 
 ## 3. Les calculs
 
@@ -110,7 +125,8 @@ Pour l'objectif « sortir de mes dettes » : total restant, progression de la se
 6. **Échéances** : calendrier ou liste, alertes de solde.
 7. **Patrimoine** (financier seulement) : liquidités, épargnes, réserves par objectif et par projet, créances, dettes.
 8. **Apprendre** : parcours de leçons.
-9. **Réglages** : profil, espaces, heures des rappels, export et suppression des données.
+9. **Rapports** hebdomadaire et mensuel _(demande de Pierre)_ : par room, par groupe et au global. Entrées et sorties, comparaison avec la période précédente, prévu face à réel, budgets respectés ou dépassés, répartition par catégorie et par motif d'achat, progression des dettes et de l'objectif prioritaire, résultat des projets. Le rapport hebdomadaire arrive le dimanche soir, le mensuel le 1er du mois, par notification et/ou e-mail. _(Jours à valider.)_
+10. **Réglages** : profil, espaces, heures des rappels, export et suppression des données.
 
 Usage pensé **téléphone d'abord** (installée sur l'écran d'accueil), lisible aussi sur ordinateur.
 
@@ -139,12 +155,12 @@ Pierre utilisera ses vraies finances : sécurité par utilisateur (RLS) sur tout
 Chaque lot est testé par Pierre avant le suivant. Budgets, motifs et ton « tu » sont repris à chaque lot.
 
 1. **Fondations** : correction du parcours d'inscription réel, espaces, lieux avec soldes vérifiés, opérations à compléter, transferts, saisie rapide, reprise des données V1.
-2. **Tableaux de bord** : accueil, personnel, activité, avec total, libre et à clarifier.
+2. **Tableaux de bord** : accueil, personnel, activité, groupes de rooms, avec total, libre et à clarifier.
 3. **Dettes et créances**, y compris internes, et plan de remboursement.
-4. **Échéances**, alertes de solde, rappels (notifications et e-mails).
+4. **Échéances**, entrées et dépenses fixes, prévisionnel du mois, alertes de solde, rappels (notifications et e-mails).
 5. **Objectifs, projets, réserves et patrimoine.**
 6. **Assistant** et messages WhatsApp.
-7. **Parcours de leçons.**
+7. **Parcours de leçons** (d'abord les notions de l'app) et **rapports** hebdomadaire et mensuel.
 8. **Export, suppression**, finitions, puis période de test seul, puis ouverture aux proches.
 
 ## 9. Cas pratique : lancement d'un produit avec pubs payées par carte
@@ -170,6 +186,9 @@ Pour ne pas reposer la question chaque jour, une **règle mémorisée** : « Les
 
 ## 10. Questions
 
-Aucune question ouverte sur le modèle au 6 novembre 2026. Décidé ce jour-là : budgets dans chaque room ; patrimoine financier seulement ; versement d'une activité = dépense de l'activité + revenu personnel ; l'argent d'une activité appartient à l'activité ; noms Room et Home ; ordre de remboursement par priorité puis échéance.
+1. **Groupes de rooms** : la proposition (chaque boutique reste une room, rangée dans un groupe avec une vue d'ensemble) te convient-elle ? Quel nom pour un groupe : « Floor » ou autre ?
+2. **Rapports** : dimanche soir pour l'hebdomadaire et le 1er du mois pour le mensuel, ça te va ?
+
+Décidé le 6 novembre : budgets dans chaque room ; patrimoine financier seulement ; versement d'une activité = dépense de l'activité + revenu personnel ; l'argent d'une activité appartient à l'activité ; noms Room et Home ; ordre de remboursement par priorité puis échéance ; entrées et dépenses fixes avec prévisionnel du mois ; rapports hebdomadaire et mensuel ; premier module de leçons sur les notions de l'app ; images pour rooms et lieux.
 
 Prochaine étape : relecture complète de ce document par Pierre, puis validation avant toute construction.
