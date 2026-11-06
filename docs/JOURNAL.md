@@ -8,7 +8,7 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 **Fait**
 
-- Proposition d'un questionnaire de cadrage produit pour Pierre et Claude : [PR #2](https://github.com/Piter00/Finapp/pull/2). Il rassemble les décisions discutées sur les wallets mixtes, les activités, l'argent disponible, les échéances et l'assistant sans IA libre.
+- Synthèse détaillée de l'idéation avec Pierre (`docs/IDEATION_PARTAGEE.md`) et proposition d'un questionnaire de cadrage pour Pierre et Claude (`docs/QUESTIONNAIRE_PRODUIT.md`) : [PR #2](https://github.com/Piter00/Finapp/pull/2). Les décisions, pistes et questions ouvertes sont séparées.
 - Vérification : la [PR #1](https://github.com/Piter00/Finapp/pull/1) a été fusionnée le 6 novembre 2026. L'entrée précédente qui la dit « en relecture » est dépassée.
 
 **Décisions**
