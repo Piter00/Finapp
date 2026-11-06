@@ -4,6 +4,20 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-06 — Claude (réponses de Pierre)
+
+**Fait**
+
+- Pierre a répondu au questionnaire sous forme de QCM dans le fil de discussion. Réponses et conséquences consignées dans `docs/DECISIONS_PRODUIT.md` (décidé, déduit, ouvert) : [PR #3](https://github.com/Piter00/Finapp/pull/3).
+
+**Décisions**
+
+- Voir `docs/DECISIONS_PRODUIT.md`. En bref : nouveau cap validé avec l'éducation au cœur, promesse « je sais où est mon argent, je connais mon objectif et j'ai un plan », public mixte et perso dès le départ, tu partout, usage mobile, saisie au montant seul, rappels 3 fois par jour, suivi manuel des wallets, vraies finances pendant la bêta. Pas de construction avant que le modèle produit soit relu.
+
+**Reste à faire**
+
+- Cinq questions de suivi (fin de `docs/DECISIONS_PRODUIT.md`), puis modèle produit détaillé à relire avec Pierre. Mettre à jour `AGENTS.md` (tu partout) et `docs/CONTEXTE.md` une fois le modèle validé.
+
 ## 2026-11-06 — Claude (relecture du questionnaire)
 
 **Fait**
