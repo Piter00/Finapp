@@ -2,6 +2,13 @@
 
 Application de gestion et d’éducation financière personnelle. Interface en français, montants en F CFA (XOF), responsive pour ordinateur et mobile.
 
+## Documentation
+
+- [`docs/CONTEXTE.md`](docs/CONTEXTE.md) : produit, infrastructure, données.
+- [`docs/ETAT_DES_LIEUX.md`](docs/ETAT_DES_LIEUX.md) : problèmes connus et priorités.
+- [`docs/JOURNAL.md`](docs/JOURNAL.md) : historique des sessions et décisions.
+- [`AGENTS.md`](AGENTS.md) : règles de travail pour les assistants IA (Claude, ChatGPT).
+
 ## Fonctionnalités
 
 - Authentification par e-mail et mot de passe avec Supabase Auth.
@@ -20,6 +27,31 @@ Application de gestion et d’éducation financière personnelle. Interface en f
 4. Lancer `pnpm dev`.
 
 La clé service role ne doit jamais être placée dans une variable `NEXT_PUBLIC_`.
+
+## Organisation du code
+
+```
+src/
+  app/                 page, layout (ordre des feuilles CSS) et styles de base
+  components/
+    FinApp.tsx         assemble l'application : écrans, navigation, modales
+    AuthScreen.tsx     connexion, inscription, accès à la démo
+    Onboarding.tsx     premier paramétrage
+    navigation.tsx     barre latérale, en-tête, barre mobile
+    EntryModal.tsx     formulaire de saisie (mouvement, compte, budget, objectif, contribution)
+    LessonModal.tsx    lecture d'une leçon
+    ui/                petits composants réutilisables (Stat, Progress, Empty…)
+    views/             un fichier par écran (Dashboard, Accounts, Transactions…)
+  hooks/useFinApp.ts   session Supabase, chargement, enregistrement, mode démo
+  lib/                 types, constantes, formatage, calculs (finance.ts), leçons, données démo
+  styles/              CSS par zone
+```
+
+## Vérifications
+
+- `pnpm check` : typecheck, ESLint et Prettier.
+- `pnpm build` : compilation de production.
+- `pnpm format` : remet le code en forme.
 
 ## Données
 
