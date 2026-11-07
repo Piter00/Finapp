@@ -64,12 +64,12 @@ Deux onglets :
 
 - **Entre mes lieux** : de, vers, montant, room dont l'argent bouge (par défaut : celle qui a le plus d'argent sur le lieu de départ). Aperçu des soldes après. Le total ne change pas, sauf les frais.
 - **Frais, jamais oubliés** (demande de Pierre) :
-  - Chaque lieu a une **règle de frais** par type d'opération (transfert envoyé, retrait, paiement) : pourcentage, montant fixe ou tranches. L'app propose une règle de départ marquée « à vérifier » ; l'utilisateur la corrige, car les tarifs changent et l'app ne prétend pas les connaître.
-  - Avec une règle, les frais sont **calculés et affichés d'office** (« Frais : 500 F, règle Wave 1 % »), modifiables ou retirés d'un toucher. Ils deviennent une sortie de la même room, catégorie « Frais ».
+  - **À chaque transfert, la question est posée** (choix de Pierre) : « Il y a eu des frais ? » Oui, Non, Je ne sais pas. Si oui, l'utilisateur indique un **pourcentage** (0,5 %, 1 %, 2 %…) ou un **montant fixe**, et l'app calcule les frais (1 % de 50 000 F = 500 F). Les frais deviennent une sortie de la même room, catégorie « Frais ».
+  - Case « **Retenir pour mes prochains transferts** » (de ce lieu vers ce lieu) : la réponse devient la **règle de frais** du trajet, proposée d'office la fois suivante et toujours modifiable. Pas de tarifs imposés par l'app : ils changent, et c'est l'utilisateur qui les connaît.
   - Saisie au choix du **montant envoyé** ou du **total débité** (celui du SMS) : l'app sépare l'envoi et les frais.
-  - Sans règle, l'app demande « Il y a eu des frais ? » (oui avec montant, non, je ne sais pas).
-  - Si un lieu montre souvent un petit écart après des transferts, l'assistant propose de créer sa règle de frais.
-  - La saisie rapide d'une sortie sur un lieu avec règle (retrait, envoi) propose aussi les frais.
+  - « Je ne sais pas » : rien n'est inventé ; si le solde du lieu montre ensuite un écart, l'écran « Ranger un écart » propose ces frais.
+  - Si un lieu montre souvent un petit écart après des transferts, l'assistant propose de créer la règle.
+  - La même question vaut pour un retrait ou un envoi noté depuis la saisie rapide.
 - **Entre mes rooms** : de, vers, montant, nature (rémunération, remboursement, prêt), lieu (l'argent peut rester au même endroit). Une seule saisie crée les écritures liées.
 
 ### 1.8 Lieux et vérification
@@ -149,7 +149,7 @@ Les tables V1 sont gardées en lecture seule jusqu'à ce que Pierre ait vérifi�
 3. Montants en francs entiers (`bigint`).
 4. Prêt et remboursement entre rooms enregistrés dès le lot 1, l'écran des dettes arrivant au lot 3.
 5. Ce qu'on ne retrouve pas après un écart devient une dépense (ou entrée) « non identifiée », suivie dans les rapports (écran 1.9).
-6. Règles de frais par lieu, avec frais calculés d'office sur les transferts et retraits (écran 1.7).
+6. Frais demandés à chaque transfert (pourcentage ou montant), calculés par l'app et retenus pour la prochaine fois si on coche la case (écran 1.7).
 
 ## 4. Non vérifié
 
