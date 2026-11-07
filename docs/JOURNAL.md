@@ -4,6 +4,27 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-07 — Claude (directions visuelles)
+
+**Fait**
+
+- Deux directions visuelles cliquables pour téléphone (Home, room Agence, saisie rapide) : « A · La maison » et « B · Plein soleil ». Résumé et lien dans `docs/design/DIRECTIONS_VISUELLES.md`.
+- Défauts de la V1 traités dans les maquettes : montants sans espaces (cause probable : U+202F produit par `Intl` fr-FR), courbe « trajectoire » remplacée par « Fin de mois » (prévu face à réel), conseil remonté en haut.
+- Une fois la direction A choisie : maquettes cliquables de tous les écrans du lot 1 (premiers pas, Home, room, floor, nouvelle room, saisie rapide, compléter, à clarifier, transfert et versement, lieux, vérifier un solde) et proposition de structure des données dans `docs/LOT1_FONDATIONS.md` (mouvements + écritures, soldes de référence, reprise V1).
+- Ajout, à la demande de Pierre, du cas des sorties oubliées : écran « Ranger un écart » (suggestions d'habitudes et de frais, puis « dépense non identifiée » suivie dans les rapports), section 1.9.
+- Frais de transfert oubliés : question « Il y a eu des frais ? » à chaque transfert (en % ou en F, calculés par l'app, retenus si on coche la case), saisie du total débité, conseils sur les frais dans les analyses (section 1.7, table `place_fee_rules`).
+
+**Décisions**
+
+- Pierre choisit la direction A « La maison » (7 novembre 2026).
+- Pierre valide `docs/LOT1_FONDATIONS.md` et ses six points (7 novembre 2026). Il précise qu'on peut se souvenir d'une sortie absente des suggestions : « J'ai retrouvé autre chose » ajouté.
+
+**Reste à faire**
+
+- Tester le rendu sur un vrai Android avant de figer.
+- Pierre fusionne la PR #4.
+- Ensuite : migration SQL et code du lot 1, dans une nouvelle branche.
+
 ## 2026-11-07 — Claude (modèle produit validé)
 
 **Fait**
