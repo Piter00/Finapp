@@ -11,14 +11,17 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 - Deux directions visuelles cliquables pour téléphone (Home, room Agence, saisie rapide) : « A · La maison » et « B · Plein soleil ». Résumé et lien dans `docs/design/DIRECTIONS_VISUELLES.md`.
 - Défauts de la V1 traités dans les maquettes : montants sans espaces (cause probable : U+202F produit par `Intl` fr-FR), courbe « trajectoire » remplacée par « Fin de mois » (prévu face à réel), conseil remonté en haut.
 
+- Une fois la direction A choisie : maquettes cliquables de tous les écrans du lot 1 (premiers pas, Home, room, floor, nouvelle room, saisie rapide, compléter, à clarifier, transfert et versement, lieux, vérifier un solde) et proposition de structure des données dans `docs/LOT1_FONDATIONS.md` (mouvements + écritures, soldes de référence, reprise V1).
+
 **Décisions**
 
-- Aucune : Pierre choisit la direction (ou un mélange).
+- Pierre choisit la direction A « La maison » (7 novembre 2026).
 
 **Reste à faire**
 
-- Choix de la direction par Pierre, puis détail de tous les écrans du lot 1 (Home, saisie rapide, rooms, lieux et soldes, opérations à compléter, transferts) et structure des données.
+- Relecture de `docs/LOT1_FONDATIONS.md` par Pierre, en particulier les quatre points de la section 3.
 - Tester le rendu sur un vrai Android avant de figer.
+- Ensuite : migration SQL et code du lot 1.
 
 ## 2026-11-07 — Claude (modèle produit validé)
 

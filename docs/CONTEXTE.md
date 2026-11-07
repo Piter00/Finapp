@@ -22,7 +22,7 @@ Ambition : un espace clair, rassurant et agréable qui aide chacun à prendre de
 
 ## Design
 
-Maquette de référence : [`docs/design/finapp-mockup.png`](design/finapp-mockup.png). Interface claire, cartes arrondies, accents et dégradés verts et bleus, barre latérale sur ordinateur et barre de navigation en bas sur mobile.
+Maquette de référence de la V1 : [`docs/design/finapp-mockup.png`](design/finapp-mockup.png). Direction visuelle choisie pour la suite (7 novembre 2026) : A « La maison », voir `docs/design/DIRECTIONS_VISUELLES.md` et `docs/LOT1_FONDATIONS.md`. Interface claire, cartes arrondies, accents et dégradés verts et bleus, barre latérale sur ordinateur et barre de navigation en bas sur mobile.
 
 Éléments de la maquette **pas encore dans l'app** : recherche et notifications dans l'en-tête, écran « Rapports », lien « Aide », courbe du solde par mois avec axe chiffré, variations en % sur les cartes de stats, filtres et illustrations dans « Apprendre », navigation par mois dans « Mon budget ». Note : la maquette affiche des euros, l'app utilise les F CFA.
 

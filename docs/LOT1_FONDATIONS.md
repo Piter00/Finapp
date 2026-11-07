@@ -1,0 +1,137 @@
+# Lot 1 — fondations : écrans et structure des données
+
+**État :** proposition de Claude du 7 novembre 2026, à relire par Pierre avant tout code. S'appuie sur `docs/MODELE_PRODUIT.md` (validé) et la direction visuelle A « La maison » (choisie par Pierre le 7 novembre 2026, voir `docs/design/DIRECTIONS_VISUELLES.md`).
+
+Maquettes cliquables de tous les écrans ci-dessous : https://claude.ai/artifact/5u3m13qPYu7qi94mBSXEgX (lien privé).
+
+Périmètre du lot 1 (rappel du modèle, §8) : parcours d'inscription réel corrigé, rooms et floors, lieux avec soldes vérifiés, opérations à compléter, transferts, saisie rapide, reprise des données V1. Les dettes (écran), échéances, objectifs et rapports viennent aux lots suivants ; la Home les montre déjà dans les maquettes pour juger l'ensemble, mais en lot 1 ces blocs restent vides ou masqués.
+
+## 1. Écrans
+
+Chaque écran suit la direction A : fond menthe `#F1F7F4`, cartes blanches arrondies (24 px), texte `#10302F`, vert `#0E7C66`, ambre pour ce qui est à clarifier (`#FFF1D6` / `#7A4A00`), Plus Jakarta Sans, chiffres à chasse fixe. Cibles tactiles d'au moins 44 px. Montants avec une espace insécable U+00A0 entre les milliers.
+
+### 1.1 Premiers pas (après l'inscription)
+
+Trois étapes, chacune passable :
+
+1. **Où est ton argent ?** On coche ses lieux (Wave, Orange Money, Espèces, Banque, Carte, Autre).
+2. **Combien sur chacun ?** Pour chaque lieu : « vu dans l'appli » (vérifié), « à peu près » (estimé) ou « je ne sais pas » (inconnu). Crée un solde de référence par lieu.
+3. **Tu as une activité ?** Non / Oui avec son nom. La room Perso est créée d'office.
+
+Remplace l'onboarding V1 (revenu mensuel, épargne déclarée). L'inscription corrige au passage `emailRedirectTo` et ajoute « mot de passe oublié ».
+
+### 1.2 Home
+
+De haut en bas, visible sans défiler sur un écran de 390 × 844 :
+
+- **Libre (Perso)** et **Total de tes lieux** côte à côte, puis la fiabilité (« 80 % vérifié · Wave vérifié hier »).
+- Bandeau ambre **« X F à clarifier »** avec le détail court (opérations sans room, écarts). Mène à l'écran À clarifier. Masqué s'il n'y a rien.
+- **À venir** (lot 4), **objectif prioritaire et son plan** (lot 5) : masqués en lot 1.
+- **Ta maison** : une tuile par room ou floor (image, nom, libre). Une tuile mène à la room ou au floor.
+- Barre du bas : Home, Lieux, **+** (rond, au centre), Échéances, Apprendre. Échéances et Apprendre restent visibles mais renvoient à « bientôt » en lot 1.
+
+### 1.3 Saisie rapide (le +)
+
+Feuille qui monte du bas, depuis n'importe quel écran.
+
+- Type : Sortie (par défaut), Entrée, Transfert. « Transfert » ouvre l'écran 1.7.
+- Clavier numérique, bouton « 000 ».
+- Dernier lieu et dernière room proposés (modifiables d'un toucher). Ouverte depuis une room, la room est déjà choisie.
+- **Enregistrer** suffit avec le montant seul. Écran de confirmation : « Noté », ce qui manque, « Compléter » ou « Noter une autre ».
+
+### 1.4 Compléter une opération
+
+Lieu, room, « avec l'argent de » (par défaut : la même room), catégorie, motif d'achat (facultatif), personne (facultatif), note, date. Le badge passe de « À compléter » à « Complète ».
+
+Si la room et « l'argent de » diffèrent, l'app demande : **prêt** (crée une dette interne), **rémunération** (dépense pour l'une, revenu pour l'autre) ou **plus tard** (reste à clarifier). Une règle mémorisée pourra éviter de reposer la question (modèle, §9) : prévue mais pas indispensable au lot 1.
+
+### 1.5 À clarifier
+
+Total en tête, puis deux listes :
+
+- **À ranger dans une room** : écarts de solde et opérations sans room. Boutons des rooms, d'un toucher ; « Annuler » juste après.
+- **À compléter** : opérations qui ont une room mais à qui il manque un champ utile (lieu, catégorie) ou une réponse (prêt, rémunération).
+
+### 1.6 Room et floor
+
+- **Room** : bandeau à sa couleur, libre de la room, répartition par lieu, fiabilité ; entrées et sorties du mois ; « Fin de mois » (prévu face à réel, lot 4, masqué en lot 1) ; dettes internes (lot 3) ; budgets ; dernières opérations avec le badge « à compléter ».
+- **Floor** : libre, entrées, sorties et résultat cumulés ; une tuile par room ; les prêts entre rooms du floor s'annulent dans cette vue.
+- **Nouvelle room** : nom, image (photo ou logo importés, sinon couleur et monogramme), floor facultatif. Aperçu de la tuile en direct.
+
+### 1.7 Transfert et versement
+
+Deux onglets :
+
+- **Entre mes lieux** : de, vers, montant, room dont l'argent bouge (par défaut : celle qui a le plus d'argent sur le lieu de départ), frais facultatifs (une sortie de la même room, catégorie « Frais »). Aperçu des soldes après. Le total ne change pas.
+- **Entre mes rooms** : de, vers, montant, nature (rémunération, remboursement, prêt), lieu (l'argent peut rester au même endroit). Une seule saisie crée les écritures liées.
+
+### 1.8 Lieux et vérification
+
+- **Lieux** : total, puis chaque lieu avec son solde, son état (vérifié le…, estimé, inconnu), et la répartition entre rooms en barre (avec la part « à clarifier »). Un lieu non vérifié depuis 7 jours affiche « Vérifier mon solde ». Lien « Transférer entre deux lieux ».
+- **Vérifier un solde** : « Que montre ton appli ? », clavier, et l'écart calculé en direct (« Il manque 3 500 F, peut-être une dépense pas notée »). Valider crée un nouveau solde de référence ; l'écart apparaît dans À clarifier.
+
+## 2. Structure des données
+
+Nouvelle migration (nouveau fichier dans `supabase/migrations/`, sans toucher à la V1). Toutes les tables ont `user_id`, la RLS `auth.uid() = user_id` et les clés étrangères composites `(id, user_id)` comme en V1.
+
+**Montants en `bigint` (francs CFA entiers)** au lieu de `numeric(14,2)` : pas de décimales en XOF, calculs exacts, comparaisons simples.
+
+### 2.1 Tables
+
+| Table            | Rôle                                                         | Colonnes principales                                                                                                                                                                                                                                 |
+| ---------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `floors`         | Groupe de rooms                                              | `name`, `color`, `image_path`, `position`, `archived_at`                                                                                                                                                                                             |
+| `rooms`          | Room perso ou activité                                       | `kind` (`personal`, `activity`), `name`, `floor_id` (facultatif), `color`, `image_path`, `position`, `archived_at`. Une seule room `personal` par utilisateur (index unique partiel).                                                                |
+| `places`         | Lieu d'argent                                                | `kind` (`mobile_money`, `bank`, `cash`, `card`, `safe`, `other`), `name`, `color`, `image_path`, `position`, `archived_at`                                                                                                                           |
+| `balance_checks` | Soldes de référence, historique complet                      | `place_id`, `status` (`verified`, `estimated`, `unknown`), `amount` (nul si inconnu), `checked_at`, `computed_amount` (ce que l'app attendait, pour l'historique des écarts)                                                                         |
+| `people`         | Personnes, prénom seulement                                  | `first_name`, `nickname`                                                                                                                                                                                                                             |
+| `movements`      | Ce que l'utilisateur a noté (une ligne par saisie)           | `kind` (`expense`, `income`, `place_transfer`, `room_payment`, `room_loan`, `room_repayment`), `occurred_at`, `category`, `motive` (les six motifs), `person_id`, `note`, `source` (`quick`, `form`, `v1_import`), `clarify_answer` (`later` ou nul) |
+| `entries`        | Écritures : l'argent qui bouge, lieu par lieu, room par room | `movement_id`, `place_id` (facultatif), `room_id` (facultatif), `amount` (signé, jamais nul)                                                                                                                                                         |
+
+Un mouvement a une ou plusieurs écritures :
+
+| Saisie                                                          | Écritures                                                                                     |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Sortie de 5 000 F, Wave, Perso                                  | Wave, Perso, −5 000                                                                           |
+| Saisie rapide, montant seul                                     | (sans lieu), (sans room), −5 000                                                              |
+| Transfert Wave → Carte, 50 000 F, Perso                         | Wave, Perso, −50 000 ; Carte, Perso, +50 000                                                  |
+| L'agence me verse 100 000 F sur la banque                       | Banque, Agence, −100 000 ; Banque, Perso, +100 000 (mouvement `room_payment`)                 |
+| Dépense perso payée avec l'argent de l'agence, réponse « prêt » | Wave, Agence, −8 000 ; Wave, Perso, +8 000 (`room_loan`) puis Wave, Perso, −8 000 (`expense`) |
+
+### 2.2 Calculs (vues SQL avec `security_invoker`)
+
+- **Solde d'un lieu** = montant du dernier `balance_check` + somme des écritures du lieu dont le mouvement a lieu **après** ce contrôle. Inconnu si le dernier contrôle est `unknown` et qu'aucun solde connu ne le précède.
+- **Part d'une room dans un lieu** = somme de toutes ses écritures sur ce lieu.
+- **Part à clarifier d'un lieu** = solde du lieu − somme des parts des rooms. Elle contient à la fois les écarts de vérification et les écritures sans room. Un écart n'a donc besoin d'aucune écriture : il apparaît tout seul. Le ranger crée un mouvement daté juste avant le contrôle, qui change la part de la room sans changer le solde vérifié.
+- **Libre d'une room** = somme de toutes ses écritures (en lot 5, moins les réserves qui réduisent le libre). Une écriture sans lieu compte dans le libre de sa room et reste « à compléter ».
+- **À compléter** : mouvement dont une écriture n'a pas de lieu, ou dépense sans catégorie, ou réponse `later`.
+- **Fiabilité** = part du total des lieux qui repose sur un contrôle `verified` de moins de 7 jours.
+- **Floor** = somme des rooms du floor ; les mouvements `room_loan` et `room_repayment` entre deux rooms du même floor s'annulent.
+
+Une opération notée en retard (datée avant le dernier contrôle) ne change pas le solde vérifié, mais réduit la part à clarifier : c'est le comportement attendu.
+
+### 2.3 Images
+
+Bucket Supabase Storage privé `images`, chemin `<user_id>/<uuid>.webp`, politiques RLS sur le premier dossier. L'image est redimensionnée et compressée dans le navigateur avant l'envoi (moins de 100 Ko). Sans image : couleur et monogramme.
+
+### 2.4 Reprise des données V1
+
+Dans la même migration, pour chaque utilisateur :
+
+1. Créer la room Perso (nom : prénom du profil, sinon « Perso »).
+2. Chaque compte devient un lieu (`checking` → `bank`, `savings` → `bank`, `cash` → `cash`), avec un solde de référence `estimated` égal au solde d'ouverture, daté de la création du compte.
+3. Chaque transaction devient un mouvement `income` ou `expense` (catégorie, motif, description en note, `source = 'v1_import'`) et une écriture sur le lieu et la room Perso. Montants arrondis à l'entier.
+4. Budgets et objectifs restent dans leurs tables ; ils recevront un `room_id` (Perso) au lot où on les reprend.
+
+Les tables V1 sont gardées en lecture seule jusqu'à ce que Pierre ait vérifié ses chiffres, puis supprimées dans une migration ultérieure.
+
+## 3. Points à valider par Pierre
+
+1. Les écritures (`entries`) séparées des mouvements : c'est ce qui permet d'avoir plusieurs rooms sur un même Wave sans double saisie.
+2. Un écart de vérification n'est pas une opération : il reste visible dans « à clarifier » jusqu'à ce que tu le ranges.
+3. Montants en francs entiers (`bigint`).
+4. Prêt et remboursement entre rooms enregistrés dès le lot 1, l'écran des dettes arrivant au lot 3.
+
+## 4. Non vérifié
+
+Maquettes non testées sur un vrai Android, ni en plein soleil. Aucune requête SQL écrite ni testée : la structure ci-dessus est une proposition.

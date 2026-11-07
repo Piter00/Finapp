@@ -1,6 +1,6 @@
 # Directions visuelles (lot 1, fondations)
 
-**État :** proposées par Claude le 7 novembre 2026, en attente du choix de Pierre. Aucune n'est encore validée.
+**État :** proposées par Claude le 7 novembre 2026. **Pierre a choisi la direction A « La maison » le 7 novembre 2026.** La B est gardée pour mémoire. Les écrans du lot 1 dans cette direction sont décrits dans `docs/LOT1_FONDATIONS.md`.
 
 Maquettes cliquables (téléphone, 390 × 844) : https://claude.ai/artifact/5u3m13qPYu7qi94mBSXEgX (lien privé, ouvert par Pierre). Chaque direction montre la Home et la room « Agence » ; la saisie rapide (bouton +) est commune et prend le style de chaque direction.
 
