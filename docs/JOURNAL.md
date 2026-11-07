@@ -4,6 +4,21 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-07 — Claude (migration du lot 1 en production)
+
+**Fait**
+
+- PR #5 fusionnée et déployée par Vercel. Migration `lot1_fondations` appliquée sur Supabase avec l'accord de Pierre (version `20261107201018`). Vérifié : 8 nouvelles tables avec RLS, 56 règles RLS dans `public`, fonction `save_movements` non appelable sans connexion, bucket `images` privé avec ses 4 règles, tables V1 en lecture seule, aucune alerte de l'analyse de sécurité Supabase. La base n'avait aucun compte : rien à reprendre de la V1.
+
+**Décisions**
+
+- Les confirmations demandées par le connecteur Supabase s'affichent seulement quand la session est ouverte dans l'app Claude sur ordinateur, pas dans la vue du fil de projet. Prévenir Pierre avant chaque écriture en production.
+
+**Reste à faire**
+
+- Pierre : régler dans Supabase Auth l'URL du site et les URL de retour sur https://finapp-hazel-one.vercel.app.
+- Tester le parcours avec un vrai compte (inscription, e-mail, premiers pas, images, deux comptes isolés) et sur un vrai Android : **pas encore vérifié**.
+
 ## 2026-11-07 — Claude (lot 1 : fondations)
 
 **Fait**
