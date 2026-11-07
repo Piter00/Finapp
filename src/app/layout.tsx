@@ -1,16 +1,19 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 // L'ordre des imports compte : chaque feuille peut surcharger les précédentes.
 import './globals.css';
-import '@/styles/layout.css';
-import '@/styles/dashboard.css';
-import '@/styles/pages.css';
-import '@/styles/forms.css';
-import '@/styles/auth.css';
-import '@/styles/responsive.css';
+import '@/styles/components.css';
+import '@/styles/screens.css';
 
 export const metadata: Metadata = {
-  title: 'FinApp — Votre argent, une vie plus libre',
-  description: 'Gérez, comprenez et faites progresser vos finances personnelles.',
+  title: 'FinApp — Je sais où est mon argent',
+  description: 'Tes lieux, tes rooms, ton libre : la clarté sur ton argent, en francs CFA.',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#F1F7F4',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

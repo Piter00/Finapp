@@ -1,80 +1,200 @@
-import { ArrowUpRight, Target, type LucideIcon } from 'lucide-react';
+'use client';
 
-export function Brand({ large = false }: { large?: boolean }) {
-  return (
-    <div className={`brand ${large ? 'large' : ''}`}>
-      <div className="brand-mark">
-        <span />
-        <span />
-      </div>
-      <div>
-        <strong>
-          Fin<span>App</span>
-        </strong>
-        {large && <small>Votre argent. Une vie plus libre.</small>}
-      </div>
-    </div>
-  );
-}
+import { ChevronLeft, Delete } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { monogram } from '@/lib/format';
 
-export function Stat({
-  icon: Icon,
-  tone,
-  title,
-  value,
-  foot,
-}: {
-  icon: LucideIcon;
-  tone: string;
-  title: string;
-  value: string;
-  foot: string;
-}) {
+export function Brand() {
   return (
-    <div className="stat card">
-      <div className={`stat-icon ${tone}`}>
-        <Icon size={22} />
-      </div>
-      <div>
-        <span>{title}</span>
-        <strong>{value}</strong>
-        <small>{foot}</small>
-      </div>
-    </div>
-  );
-}
-
-export function CardTitle({ title, action, onClick }: { title: string; action: string; onClick: () => void }) {
-  return (
-    <div className="card-title">
-      <h2>{title}</h2>
-      <button onClick={onClick}>
-        {action} <ArrowUpRight size={15} />
-      </button>
-    </div>
-  );
-}
-
-export function Progress({ value, max, warn = false }: { value: number; max: number; warn?: boolean }) {
-  return (
-    <div className="progress">
-      <span className={warn ? 'warn' : ''} style={{ width: `${Math.min(100, max ? (value / max) * 100 : 0)}%` }} />
-    </div>
-  );
-}
-
-export function Empty({ text, action, onClick }: { text: string; action: string; onClick: () => void }) {
-  return (
-    <div className="empty">
-      <Target size={27} />
-      <p>{text}</p>
-      <button className="text-link" onClick={onClick}>
-        {action} <ArrowUpRight size={15} />
-      </button>
+    <div className="brand">
+      <svg width="34" height="24" viewBox="0 0 44 30" fill="none" aria-hidden="true">
+        <path
+          d="M3 15 22 3l19 12"
+          stroke="currentColor"
+          strokeWidth="3.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path d="M8 12v15h28V12" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <strong>FinApp</strong>
     </div>
   );
 }
 
 export function Toast({ message }: { message: string }) {
-  return message ? <div className="toast">{message}</div> : null;
+  return message ? (
+    <div className="toast" role="status">
+      {message}
+    </div>
+  ) : null;
+}
+
+/** En-tête d'un écran secondaire : retour, titre et sous-titre. */
+export function ScreenHeader({
+  title,
+  subtitle,
+  onBack,
+  action,
+}: {
+  title: string;
+  subtitle?: string;
+  onBack: () => void;
+  action?: ReactNode;
+}) {
+  return (
+    <header className="screen-header">
+      <button className="icon-btn" onClick={onBack} aria-label="Retour">
+        <ChevronLeft size={22} />
+      </button>
+      <div className="grow">
+        <h1>{title}</h1>
+        {subtitle && <p>{subtitle}</p>}
+      </div>
+      {action}
+    </header>
+  );
+}
+
+/** Pastille d'un lieu, d'une room ou d'un floor : image si présente, sinon couleur et monogramme. */
+export function Avatar({
+  name,
+  color,
+  src,
+  size = 42,
+  round = false,
+}: {
+  name: string;
+  color: string;
+  src?: string | null;
+  size?: number;
+  round?: boolean;
+}) {
+  const style = { width: size, height: size, background: color, borderRadius: round ? '50%' : Math.round(size * 0.31) };
+  return (
+    <span className="avatar" style={style} aria-hidden="true">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" />
+      ) : (
+        <span style={{ fontSize: Math.round(size * (name.length > 1 ? 0.32 : 0.38)) }}>{monogram(name)}</span>
+      )}
+    </span>
+  );
+}
+
+export type ChipOption<T extends string> = { value: T; label: string };
+
+/** Liste de choix en pastilles. `allowNone` permet de désélectionner. */
+export function Chips<T extends string>({
+  options,
+  value,
+  onChange,
+  allowNone = false,
+  label,
+}: {
+  options: ChipOption<T>[];
+  value: T | null;
+  onChange: (v: T | null) => void;
+  allowNone?: boolean;
+  label: string;
+}) {
+  return (
+    <div className="chips" role="group" aria-label={label}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            className={on ? 'chip on' : 'chip'}
+            aria-pressed={on}
+            onClick={() => onChange(on && allowNone ? null : o.value)}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Onglets segmentés (Sortie / Entrée / Transfert…). */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: ChipOption<T>[];
+  value: T;
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div className="segmented" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          className={o.value === value ? 'on' : ''}
+          aria-pressed={o.value === value}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Clavier numérique avec « 000 » et effacement. La valeur est une chaîne de chiffres. */
+export function Keypad({ value, onChange, max = 10 }: { value: string; onChange: (v: string) => void; max?: number }) {
+  const press = (k: string) => {
+    if (k === 'del') return onChange(value.slice(0, -1));
+    const next = (value === '0' ? '' : value) + k;
+    if (next.replace(/^0+/, '').length <= max) onChange(next.replace(/^0+(?=\d)/, ''));
+  };
+  return (
+    <div className="keypad">
+      {['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'].map((k) => (
+        <button key={k} type="button" onClick={() => press(k)} aria-label={k === 'del' ? 'Effacer' : k}>
+          {k === 'del' ? <Delete size={24} /> : k}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Champ de montant en chiffres seulement (clavier numérique du téléphone). */
+export function AmountInput({
+  value,
+  onChange,
+  label,
+  placeholder = '0',
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  label: string;
+  placeholder?: string;
+}) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <span className="amount-input">
+        <input
+          inputMode="numeric"
+          pattern="[0-9]*"
+          value={value ? Number(value).toLocaleString('fr-FR').replace(/ /g, ' ') : ''}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 10))}
+        />
+        <b>F</b>
+      </span>
+    </label>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="empty">{children}</p>;
 }

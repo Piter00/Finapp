@@ -4,6 +4,21 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-07 — Claude (lot 1 : fondations)
+
+**Fait**
+
+- Migration `supabase/migrations/20261107200000_lot1_fondations.sql` : floors, rooms, lieux, soldes de référence, règles de frais, personnes, mouvements et écritures, fonction atomique `save_movements`, bucket privé `images`, RLS partout, reprise des données V1 (lieux = anciens comptes, solde identique à la V1). Testée sur un PostgreSQL 16 local, **pas appliquée en production**.
+- Nouvelle app en direction A : premiers pas, Home, lieux, vérifier un solde, ranger un écart (avec « J'ai retrouvé autre chose »), à clarifier, saisie rapide, compléter (prêt, rémunération, plus tard), transferts avec frais en % ou en F retenus par trajet, déplacements entre rooms, rooms, floors, nouvelle room avec image, mode démo. Inscription corrigée (lien de retour, mot de passe oublié, erreurs en français), tutoiement partout. [PR #5](https://github.com/Piter00/Finapp/pull/5).
+
+**Décisions** (à valider par Pierre, détail dans `docs/LOT1_FONDATIONS.md` §4)
+
+- Genre de mouvement « solde de départ » ; calculs dans le navigateur plutôt qu'en vues SQL ; room reprise de la V1 nommée « Perso » ; tables V1 en lecture seule, budgets et objectifs masqués jusqu'à leur lot.
+
+**Reste à faire**
+
+- Relecture de la PR par Pierre, puis, avec son accord : appliquer la migration sur Supabase, régler les URL de retour de Supabase Auth sur le domaine Vercel, déployer, et tester le parcours avec un vrai compte (inscription, e-mail, premiers pas, images, deux comptes isolés) et sur un vrai Android.
+
 ## 2026-11-07 — Claude (directions visuelles)
 
 **Fait**

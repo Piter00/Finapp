@@ -1,6 +1,6 @@
 # FinApp — contexte du projet
 
-Document de référence partagé entre Pierre et les assistants IA. Dernière mise à jour : 6 novembre 2026.
+Document de référence partagé entre Pierre et les assistants IA. Dernière mise à jour : 7 novembre 2026.
 
 ## Le produit
 
@@ -47,21 +47,22 @@ Variables d'environnement (publiques, côté client) : `NEXT_PUBLIC_SUPABASE_URL
 
 ## Données
 
-Migration : `supabase/migrations/20260921180000_finapp_v1.sql` (appliquée en production).
+Migrations : `supabase/migrations/20260921180000_finapp_v1.sql` (appliquée en production) et `20261107200000_lot1_fondations.sql` (lot 1, **pas encore appliquée** : elle attend l'accord de Pierre).
 
-Six tables : `profiles`, `accounts`, `transactions`, `budgets`, `goals`, `goal_contributions`. RLS activée partout, politiques limitées à `auth.uid() = user_id`. Les transactions et contributions utilisent des clés étrangères composites `(id, user_id)` pour rester dans les comptes et objectifs du même utilisateur. Montants en `numeric(14,2)` positifs. Budget : un par `(user_id, category, month)`, le mois étant le 1er du mois. L'analyse de sécurité Supabase ne signalait aucune alerte le 6 novembre 2026.
+Lot 1 : `floors`, `rooms`, `places`, `balance_checks`, `place_fee_rules`, `people`, `movements`, `entries`, plus la fonction `save_movements` et le bucket privé `images`. RLS partout (`auth.uid() = user_id`), clés étrangères composites `(id, user_id)`, montants en francs entiers (`bigint`). Les tables V1 (`accounts`, `transactions`, `budgets`, `goals`, `goal_contributions`) sont reprises puis passent en lecture seule ; `profiles` reste utilisée (prénom, premiers pas terminés). Détails et écarts avec la spécification : `docs/LOT1_FONDATIONS.md`, §4.
 
-## Fonctionnalités en place
+Règles de calcul (`src/lib/treasury.ts`) : solde d'un lieu = dernier contrôle connu + écritures datées après ; libre d'une room = somme de ses écritures ; écart d'un lieu = solde − somme de ses écritures ; à clarifier = écarts + opérations sans room.
 
-- Inscription, connexion, déconnexion par e-mail et mot de passe.
-- Onboarding : prénom, revenu mensuel estimé, solde du compte principal, épargne déclarée.
-- Tableau de bord : solde, revenus et dépenses du mois, répartition par catégorie, courbe du solde, objectifs, conseil, insights simples.
-- Comptes (courant, épargne, espèces), mouvements avec motif d'achat facultatif, budgets du mois, objectifs et contributions.
-- Quatre leçons texte, intégrées au code (`src/lib/lessons.ts`).
-- Mode démo stocké dans le `localStorage`, jamais envoyé à Supabase.
+## Fonctionnalités en place (lot 1, PR #5, en relecture)
 
-Règles métier : solde d'un compte = solde initial + revenus − dépenses. Les contributions aux objectifs ne débitent pas de compte. L'épargne déclarée à l'onboarding est informative.
+- Inscription avec lien de retour vers le site, connexion, mot de passe oublié et nouveau mot de passe, erreurs en français, tutoiement.
+- Premiers pas : lieux, soldes de départ (vérifié, estimé, inconnu), activité.
+- Home (libre Perso, total des lieux, fiabilité, à clarifier, maison), rooms, floors, nouvelle room avec image, lieux et répartition par room, vérification d'un solde, ranger un écart, à clarifier, saisie rapide, compléter une opération (prêt, rémunération ou plus tard), transferts entre lieux avec frais retenus, déplacements entre rooms.
+- Leçons V1 dans Apprendre ; Échéances « bientôt ».
+- Mode démo stocké dans le `localStorage` (clé `finapp-demo-v2`), jamais envoyé à Supabase.
 
 ## Ce qui n'a jamais été vérifié avec un vrai compte
+
+Avant de déployer le lot 1 : appliquer la migration (le nouveau code ne marche pas sans elle), puis régler dans Supabase Auth l'URL du site et les URL de retour sur le domaine Vercel.
 
 Réception et lien de l'e-mail de confirmation (URL de retour à configurer dans Supabase vers le domaine Vercel), onboarding après une vraie inscription, lecture et écriture Supabase depuis une session, isolation entre deux utilisateurs.

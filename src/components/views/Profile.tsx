@@ -1,79 +1,50 @@
 'use client';
 
 import { useState } from 'react';
-import { LogOut, ShieldCheck, Wallet } from 'lucide-react';
-import type { FormValues, Profile as ProfileData } from '@/lib/types';
+import { LogOut, RotateCcw } from 'lucide-react';
+import { ScreenHeader } from '../ui';
+import type { ViewProps } from './types';
 
-type Props = {
-  profile: ProfileData;
-  demo: boolean;
-  email?: string;
-  onSave: (values: FormValues) => Promise<void>;
-  onSignout: () => void;
-};
-
-export function Profile({ profile, demo, email, onSave, onSignout }: Props) {
-  const [form, setForm] = useState<FormValues>({});
+/** Profil : prénom, e-mail, sortie de la démo ou déconnexion. */
+export function Profile({ app, data, back, run }: ViewProps) {
+  const [name, setName] = useState(data.profile.full_name);
   const [busy, setBusy] = useState(false);
-  const update = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    try {
-      await onSave(form);
-    } finally {
-      setBusy(false);
-    }
+    await run(() => app.saveProfile({ full_name: name.trim() }), 'Prénom enregistré');
+    setBusy(false);
   };
 
   return (
-    <div className="profile-layout">
-      <div className="card profile-card">
-        <div className="profile-avatar">{profile.full_name.slice(0, 1).toUpperCase()}</div>
-        <h2>{profile.full_name}</h2>
-        <p>{demo ? 'Compte de démonstration' : email}</p>
-        <div className="profile-line">
-          <Wallet size={17} /> Devise <strong>Franc CFA (XOF)</strong>
-        </div>
-        <div className="profile-line">
-          <ShieldCheck size={17} /> Données <strong>{demo ? 'Ce navigateur' : 'Espace privé'}</strong>
-        </div>
-        <button className="outline full" onClick={onSignout}>
-          <LogOut size={16} /> {demo ? 'Quitter la démo' : 'Se déconnecter'}
+    <div className="stack">
+      <ScreenHeader title="Mon profil" onBack={back} />
+      <form className="card stack-sm" onSubmit={submit}>
+        <label className="field">
+          <span>Ton prénom</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="given-name" />
+        </label>
+        <button className="primary" disabled={busy || name.trim() === data.profile.full_name}>
+          Enregistrer
         </button>
-      </div>
-      <div className="card profile-settings">
-        <h2>Vos repères financiers</h2>
-        <p className="muted">Mettez à jour les chiffres utilisés pour personnaliser votre espace.</p>
-        <form className="stack" onSubmit={submit}>
-          <label>
-            Prénom
-            <input value={form.name ?? profile.full_name} onChange={(e) => update('name', e.target.value)} required />
-          </label>
-          <label>
-            Revenu mensuel estimé (F CFA)
-            <input
-              type="number"
-              min="0"
-              value={form.income ?? profile.monthly_income}
-              onChange={(e) => update('income', e.target.value)}
-            />
-          </label>
-          <label>
-            Épargne déclarée (F CFA)
-            <input
-              type="number"
-              min="0"
-              value={form.savings ?? profile.initial_savings}
-              onChange={(e) => update('savings', e.target.value)}
-            />
-          </label>
-          <button className="primary" disabled={busy}>
-            Enregistrer
+      </form>
+      <section className="card stack-sm">
+        <span className="label">{app.demo ? 'Mode démo' : 'Compte'}</span>
+        <p>
+          {app.demo
+            ? 'Tes essais restent dans ce navigateur. Rien n’est envoyé.'
+            : `Connecté avec ${app.user?.email || 'ton e-mail'}. Tes données sont protégées : toi seul y as accès.`}
+        </p>
+        {app.demo && (
+          <button className="outline" onClick={() => confirm('Remettre la démo à zéro ?') && app.resetDemo()}>
+            <RotateCcw size={16} aria-hidden="true" /> Remettre la démo à zéro
           </button>
-        </form>
-      </div>
+        )}
+        <button className="ghost danger" onClick={app.signout}>
+          <LogOut size={16} aria-hidden="true" /> {app.demo ? 'Quitter la démo' : 'Me déconnecter'}
+        </button>
+      </section>
     </div>
   );
 }

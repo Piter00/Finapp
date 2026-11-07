@@ -1,113 +1,46 @@
 'use client';
 
-import {
-  BookOpen,
-  ChartNoAxesCombined,
-  LayoutDashboard,
-  Menu,
-  ReceiptText,
-  Settings,
-  Target,
-  Wallet,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
-import type { View } from '@/lib/types';
-import { bottomNavViews, shortViewLabels, sidebarViews, viewLabels } from '@/lib/constants';
-import { Brand } from './ui';
+import { BookOpen, CalendarDays, House, Plus, WalletCards } from 'lucide-react';
+import type { Screen } from './views/types';
 
-export const viewIcons: Record<View, LucideIcon> = {
-  dashboard: LayoutDashboard,
-  accounts: Wallet,
-  transactions: ReceiptText,
-  budgets: ChartNoAxesCombined,
-  goals: Target,
-  learn: BookOpen,
-  profile: Settings,
-};
+type Props = { current: Screen['name']; onNavigate: (screen: Screen) => void; onAdd: () => void; addLabel: string };
 
-type NavProps = { view: View; onNavigate: (v: View) => void };
+const tabs = [
+  {
+    screen: { name: 'home' } as Screen,
+    label: 'Home',
+    icon: House,
+    match: ['home', 'room', 'floor', 'clarify', 'profile'],
+  },
+  { screen: { name: 'places' } as Screen, label: 'Lieux', icon: WalletCards, match: ['places'] },
+  null,
+  { screen: { name: 'soon' } as Screen, label: 'Échéances', icon: CalendarDays, match: ['soon'] },
+  { screen: { name: 'learn' } as Screen, label: 'Apprendre', icon: BookOpen, match: ['learn'] },
+];
 
-export function Sidebar({ view, onNavigate, open, onClose }: NavProps & { open: boolean; onClose: () => void }) {
+/** Barre du bas : Home, Lieux, + (saisie rapide), Échéances, Apprendre. */
+export function BottomNav({ current, onNavigate, onAdd, addLabel }: Props) {
   return (
-    <aside className={`sidebar ${open ? 'open' : ''}`}>
-      <div className="side-top">
-        <Brand />
-        <button className="icon-btn close-menu" onClick={onClose}>
-          <X size={20} />
-        </button>
-      </div>
-      <nav className="side-nav">
-        {sidebarViews.map((v) => {
-          const Icon = viewIcons[v];
-          return (
-            <button key={v} className={`nav-item ${view === v ? 'active' : ''}`} onClick={() => onNavigate(v)}>
-              <Icon size={18} />
-              <span>{viewLabels[v]}</span>
-            </button>
-          );
-        })}
-      </nav>
-      <div className="side-bottom">
-        <button className={`nav-item ${view === 'profile' ? 'active' : ''}`} onClick={() => onNavigate('profile')}>
-          <Settings size={18} /> Paramètres
-        </button>
-        <div className="side-tip">
-          <span>✦</span>
-          <strong>
-            Petits pas,
-            <br />
-            grands changements.
-          </strong>
-        </div>
-      </div>
-    </aside>
-  );
-}
-
-export function Topbar({
-  demo,
-  initial,
-  onOpenMenu,
-  onOpenProfile,
-}: {
-  demo: boolean;
-  initial: string;
-  onOpenMenu: () => void;
-  onOpenProfile: () => void;
-}) {
-  return (
-    <header className="topbar">
-      <div className="top-left">
-        <button className="icon-btn menu-btn" onClick={onOpenMenu}>
-          <Menu size={22} />
-        </button>
-        <span className="top-motto">
-          Gérez <b>•</b> Comprenez <b>•</b> Apprenez <b>•</b> Avancez
-        </span>
-      </div>
-      <div className="top-actions">
-        <span className="demo-badge">{demo ? 'Mode démo' : 'Espace privé'}</span>
-        <button className="avatar" onClick={onOpenProfile}>
-          {initial}
-        </button>
-      </div>
-    </header>
-  );
-}
-
-export function BottomNav({ view, onNavigate }: NavProps) {
-  return (
-    <nav className="bottom-nav">
-      {bottomNavViews.map((v) => {
-        const Icon = viewIcons[v];
-        return (
-          <button className={view === v ? 'active' : ''} key={v} onClick={() => onNavigate(v)}>
-            <Icon size={19} />
-            <span>{shortViewLabels[v]}</span>
+    <nav className="bottom-nav" aria-label="Navigation principale">
+      {tabs.map((tab) =>
+        tab ? (
+          <button
+            key={tab.label}
+            className={tab.match.includes(current) ? 'on' : ''}
+            aria-current={tab.match.includes(current) ? 'page' : undefined}
+            onClick={() => onNavigate(tab.screen)}
+          >
+            <tab.icon size={24} strokeWidth={tab.match.includes(current) ? 2.3 : 2} aria-hidden="true" />
+            {tab.label}
           </button>
-        );
-      })}
+        ) : (
+          <div key="add" className="add-slot">
+            <button className="add-btn" onClick={onAdd} aria-label={addLabel}>
+              <Plus size={28} strokeWidth={2.6} aria-hidden="true" />
+            </button>
+          </div>
+        ),
+      )}
     </nav>
   );
 }
