@@ -21,7 +21,8 @@ FinApp est développé par Pierre avec plusieurs assistants IA (Claude, ChatGPT/
 
 ## Produit et ton
 
-- Interface en français. Aujourd'hui, les écrans vouvoient (« Gérez votre argent ») et les leçons, conseils et messages tutoient (« Tu as utilisé… ») : garder cette répartition tant que Pierre n'a pas tranché.
+- Interface en français, **tutoiement partout** (décision de Pierre, 6 novembre 2026). Le code actuel vouvoie encore certains écrans : à corriger au fil des chantiers.
+- Le modèle produit validé est `docs/MODELE_PRODUIT.md` (décisions dans `docs/DECISIONS_PRODUIT.md`) : le lire avant toute fonctionnalité.
 - Montants en francs CFA (XOF), sans décimales, formatés avec `money()` / `shortMoney()` de `src/lib/format.ts`.
 - Ton rassurant, sans jugement. Hors périmètre V1 : connexion bancaire, Mobile Money, paiements, trading, crypto.
 

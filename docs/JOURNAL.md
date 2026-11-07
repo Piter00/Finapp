@@ -4,6 +4,22 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-07 — Claude (modèle produit validé)
+
+**Fait**
+
+- Ajouts au modèle à la demande de Pierre : groupes de rooms (Floor), entrées et dépenses fixes avec prévisionnel du mois, rapports hebdomadaire et mensuel, premier module de leçons sur les notions de l'app, images pour rooms et lieux, cas pratique carte prépayée et pubs. [PR #3](https://github.com/Piter00/Finapp/pull/3).
+- `AGENTS.md` (tutoiement partout, lire le modèle) et `docs/CONTEXTE.md` (nouveau cap) mis à jour.
+
+**Décisions**
+
+- Pierre valide `docs/MODELE_PRODUIT.md` le 7 novembre 2026.
+
+**Reste à faire**
+
+- Fusion de la PR #3 dans la branche de la PR #2, puis de la PR #2 dans `main`.
+- Prochaine étape : spécifier les écrans et le schéma de données du lot 1 (fondations), puis prototyper.
+
 ## 2026-11-06 — Claude (modèle produit)
 
 **Fait**

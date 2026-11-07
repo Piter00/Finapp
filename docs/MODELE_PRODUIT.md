@@ -1,6 +1,6 @@
-# FinApp — modèle produit (brouillon à relire)
+# FinApp — modèle produit
 
-**État :** première proposition de Claude, 6 novembre 2026, construite à partir de `docs/DECISIONS_PRODUIT.md` et `docs/IDEATION_PARTAGEE.md`. Rien n'est construit tant que Pierre n'a pas relu et validé ce document. Les points marqués **À valider** sont des propositions ; les **Questions** attendent une réponse.
+**État :** validé par Pierre le 7 novembre 2026. Proposé par Claude à partir de `docs/DECISIONS_PRODUIT.md` et `docs/IDEATION_PARTAGEE.md`, affiné avec Pierre. Toute évolution se discute avec lui et se consigne ici.
 
 ## 1. Promesse et principes
 
@@ -23,7 +23,7 @@ Un **espace** regroupe l'argent d'une même vie économique. Chaque utilisateur 
 
 **Nom affiché (décidé par Pierre) : Room.** L'app est la maison (**Home**, l'accueil), et chaque room est une pièce. **Les rooms et leurs noms sont créés par l'utilisateur** (par exemple « Business 1 », « Business Habit ») ; aucune room d'activité n'est imposée. Une room personnelle est créée d'office à l'inscription, renommable _(validé par Pierre)_. Les mots restent en anglais simple ; on les changera si les testeurs ne les comprennent pas. Dans ce document, « espace » et « room » désignent la même chose.
 
-**Regroupement de rooms (suggestion de Pierre, proposition à valider).** Des rooms de même nature peuvent être rangées dans un **groupe** (par exemple « E-commerce » avec Boutique 1 à Boutique 20). Le groupe a sa propre vue : chiffres clés cumulés (entrées, sorties, résultat, argent disponible, dettes) et une carte par room avec ses chiffres clés ; un clic ouvre le tableau de bord détaillé de la room. Chaque boutique reste une room à part entière (ses propres chiffres, budgets, projets) : on garde le détail et on gagne la vue d'ensemble. Les prêts entre rooms d'un même groupe s'annulent dans la vue du groupe. Une room peut aussi rester seule, hors groupe. Nom du groupe dans l'image de la maison : **à choisir** (par exemple « Floor », un étage de la maison).
+**Regroupement de rooms (suggestion de Pierre, validée).** Des rooms de même nature peuvent être rangées dans un **groupe** (par exemple « E-commerce » avec Boutique 1 à Boutique 20). Le groupe a sa propre vue : chiffres clés cumulés (entrées, sorties, résultat, argent disponible, dettes) et une carte par room avec ses chiffres clés ; un clic ouvre le tableau de bord détaillé de la room. Chaque boutique reste une room à part entière (ses propres chiffres, budgets, projets) : on garde le détail et on gagne la vue d'ensemble. Les prêts entre rooms d'un même groupe s'annulent dans la vue du groupe. Une room peut aussi rester seule, hors groupe. Nom du groupe : **Floor**, un étage de la maison _(validé par Pierre)_.
 
 **Image.** Chaque room, groupe et lieu peut recevoir une photo, un logo ou, à défaut, une icône et une couleur choisies dans l'app. _(Suggestion de Pierre, retenue.)_ Les logos de marques (Wave, Orange Money…) ne sont pas fournis par l'app ; l'utilisateur peut importer sa propre image.
 
@@ -125,7 +125,7 @@ Pour l'objectif « sortir de mes dettes » : total restant, progression de la se
 6. **Échéances** : calendrier ou liste, alertes de solde.
 7. **Patrimoine** (financier seulement) : liquidités, épargnes, réserves par objectif et par projet, créances, dettes.
 8. **Apprendre** : parcours de leçons.
-9. **Rapports** hebdomadaire et mensuel _(demande de Pierre)_ : par room, par groupe et au global. Entrées et sorties, comparaison avec la période précédente, prévu face à réel, budgets respectés ou dépassés, répartition par catégorie et par motif d'achat, progression des dettes et de l'objectif prioritaire, résultat des projets. Le rapport hebdomadaire arrive le dimanche soir, le mensuel le 1er du mois, par notification et/ou e-mail. _(Jours à valider.)_
+9. **Rapports** hebdomadaire et mensuel _(demande de Pierre)_ : par room, par groupe et au global. Entrées et sorties, comparaison avec la période précédente, prévu face à réel, budgets respectés ou dépassés, répartition par catégorie et par motif d'achat, progression des dettes et de l'objectif prioritaire, résultat des projets. Le rapport hebdomadaire arrive le dimanche soir, le mensuel le 1er du mois, par notification et/ou e-mail.
 10. **Réglages** : profil, espaces, heures des rappels, export et suppression des données.
 
 Usage pensé **téléphone d'abord** (installée sur l'écran d'accueil), lisible aussi sur ordinateur.
@@ -142,7 +142,7 @@ Règles de l'assistant (aucune action financière sans confirmation) :
 
 Chaque suggestion dit pourquoi elle apparaît, et peut être traitée, reportée ou ignorée.
 
-Rappels : 8 h, 13 h et 20 h par défaut, modifiables ou désactivables, par notification et/ou e-mail. Un rappel n'est envoyé que s'il y a quelque chose à dire. **À valider.**
+Rappels : 8 h, 13 h et 20 h par défaut, modifiables ou désactivables, par notification et/ou e-mail. Un rappel n'est envoyé que s'il y a quelque chose à dire.
 
 WhatsApp : messages préremplis et modifiables (confirmation de créance, confirmation de remboursement), ouverts dans WhatsApp où l'utilisateur choisit le contact et envoie lui-même.
 
@@ -171,7 +171,7 @@ Cas de Pierre (6 novembre 2026) : il lance un produit, a payé la confection, et
 - **Chaque prélèvement pub** = sortie du lieu « Carte », dans la room de l'activité, catégorie « Publicité », rattachée au **projet** « Lancement produit ».
 - **Prélèvements quotidiens à montant variable** : une échéance récurrente « Pub, environ 5 000 F par jour, sur la Carte » prépare l'opération chaque jour ; l'utilisateur confirme ou corrige le montant d'un geste, ou confirme plusieurs jours d'un coup.
 - **La confection** = sortie de la room de l'activité, rattachée au même projet.
-- **Le projet fait son bilan** : total investi (confection + pubs), ventes rattachées, résultat. _(Proposition à valider.)_
+- **Le projet fait son bilan** : total investi (confection + pubs), ventes rattachées, résultat. _(Validé.)_
 - **Si la carte ou l'argent est personnel** alors que la dépense est pour l'activité, l'app demande : prêt de toi à l'activité (dette interne), apport, ou à clarifier.
 
 Réponses de Pierre : carte **prépayée**, rechargée depuis Wave ; carte **personnelle** ; l'argent perso mis dans le business est un **prêt** qu'il récupère. Écritures qui en découlent (exemple chiffré) :
@@ -184,11 +184,8 @@ Réponses de Pierre : carte **prépayée**, rechargée depuis Wave ; carte **per
 
 Pour ne pas reposer la question chaque jour, une **règle mémorisée** : « Les pubs de ce projet payées avec ma carte perso = prêt au business ». Elle s'applique d'office à l'échéance récurrente, et reste modifiable.
 
-## 10. Questions
+## 10. Décisions finales
 
-1. **Groupes de rooms** : la proposition (chaque boutique reste une room, rangée dans un groupe avec une vue d'ensemble) te convient-elle ? Quel nom pour un groupe : « Floor » ou autre ?
-2. **Rapports** : dimanche soir pour l'hebdomadaire et le 1er du mois pour le mensuel, ça te va ?
+Validé le 7 novembre 2026 : groupes de rooms appelés **Floor** (chaque room reste complète, le floor donne la vue d'ensemble) ; rapport hebdomadaire le dimanche soir et mensuel le 1er du mois. Aucune question ouverte.
 
 Décidé le 6 novembre : budgets dans chaque room ; patrimoine financier seulement ; versement d'une activité = dépense de l'activité + revenu personnel ; l'argent d'une activité appartient à l'activité ; noms Room et Home ; ordre de remboursement par priorité puis échéance ; entrées et dépenses fixes avec prévisionnel du mois ; rapports hebdomadaire et mensuel ; premier module de leçons sur les notions de l'app ; images pour rooms et lieux.
-
-Prochaine étape : relecture complète de ce document par Pierre, puis validation avant toute construction.
