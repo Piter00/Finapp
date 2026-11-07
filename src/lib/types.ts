@@ -1,43 +1,130 @@
-export type View = 'dashboard' | 'accounts' | 'transactions' | 'budgets' | 'goals' | 'learn' | 'profile';
-export type ModalKind = 'transaction' | 'account' | 'budget' | 'goal' | 'contribution';
-export type TransactionKind = 'income' | 'expense';
+/** Types des données du lot 1 (voir supabase/migrations/20261107200000_lot1_fondations.sql). */
 
 export type Profile = {
   user_id?: string;
   full_name: string;
   currency: string;
-  monthly_income: number;
-  initial_savings: number;
   onboarding_complete: boolean;
 };
-export type Account = { id: string; user_id?: string; name: string; kind: string; opening_balance: number };
-export type Transaction = {
+
+export type Floor = {
   id: string;
-  user_id?: string;
-  account_id: string;
-  kind: TransactionKind;
-  amount: number;
-  category: string;
-  description: string;
-  behavior: string | null;
-  occurred_on: string;
+  name: string;
+  color: string;
+  image_path: string | null;
+  position: number;
+  archived_at: string | null;
 };
-export type Budget = { id: string; user_id?: string; category: string; month: string; amount: number };
-export type Goal = { id: string; user_id?: string; name: string; target_amount: number; target_date: string | null };
-export type Contribution = { id: string; user_id?: string; goal_id: string; amount: number; contributed_on: string };
+
+export type RoomKind = 'personal' | 'activity';
+export type Room = {
+  id: string;
+  kind: RoomKind;
+  name: string;
+  floor_id: string | null;
+  color: string;
+  image_path: string | null;
+  position: number;
+  archived_at: string | null;
+};
+
+export type PlaceKind = 'mobile_money' | 'bank' | 'cash' | 'card' | 'safe' | 'other';
+export type Place = {
+  id: string;
+  kind: PlaceKind;
+  name: string;
+  color: string;
+  image_path: string | null;
+  position: number;
+  archived_at: string | null;
+};
+
+export type CheckStatus = 'verified' | 'estimated' | 'unknown';
+export type BalanceCheck = {
+  id: string;
+  place_id: string;
+  status: CheckStatus;
+  amount: number | null;
+  computed_amount: number | null;
+  checked_at: string;
+};
+
+export type FeeMode = 'percent' | 'fixed' | 'brackets';
+export type FeeRule = {
+  id: string;
+  place_id: string;
+  to_place_id: string | null;
+  operation: 'send' | 'withdraw' | 'pay';
+  mode: FeeMode;
+  value: number;
+  min_fee: number | null;
+  max_fee: number | null;
+  confirmed: boolean;
+};
+
+export type Person = { id: string; first_name: string; nickname: string | null };
+
+export type MovementKind =
+  | 'expense'
+  | 'income'
+  | 'place_transfer'
+  | 'room_payment'
+  | 'room_loan'
+  | 'room_repayment'
+  | 'opening';
+
+export type Movement = {
+  id: string;
+  kind: MovementKind;
+  occurred_at: string;
+  category: string | null;
+  motive: string | null;
+  person_id: string | null;
+  note: string;
+  source: 'quick' | 'form' | 'gap' | 'setup' | 'v1_import';
+  clarify_answer: 'later' | null;
+  unidentified: boolean;
+  amount_estimated: boolean;
+  fees_answer: 'yes' | 'no' | 'unknown' | null;
+  for_room_id: string | null;
+  group_id: string | null;
+  created_at?: string;
+};
+
+export type Entry = {
+  id: string;
+  movement_id: string;
+  place_id: string | null;
+  room_id: string | null;
+  amount: number;
+};
 
 export type Data = {
   profile: Profile;
-  accounts: Account[];
-  transactions: Transaction[];
-  budgets: Budget[];
-  goals: Goal[];
-  contributions: Contribution[];
+  floors: Floor[];
+  rooms: Room[];
+  places: Place[];
+  checks: BalanceCheck[];
+  feeRules: FeeRule[];
+  people: Person[];
+  movements: Movement[];
+  entries: Entry[];
 };
 
-/** Tables Supabase, dans l'ordre utilisé pour le chargement. */
-export const TABLES = ['profiles', 'accounts', 'transactions', 'budgets', 'goals', 'goal_contributions'] as const;
-export type Table = (typeof TABLES)[number];
+/** Une écriture à enregistrer (sans identifiant ni mouvement : ils sont ajoutés à l'enregistrement). */
+export type EntryInput = { place_id: string | null; room_id: string | null; amount: number };
+/** Un mouvement et ses écritures, tel qu'envoyé à la fonction `save_movements`. */
+export type MovementInput = Movement & { entries: EntryInput[] };
 
-/** Valeurs d'un formulaire de saisie (les champs restent des chaînes jusqu'à l'enregistrement). */
-export type FormValues = Record<string, string>;
+/** Tables simples (hors mouvements et écritures, qui passent par `save_movements`). */
+export type SimpleTable = 'floors' | 'rooms' | 'places' | 'balance_checks' | 'place_fee_rules' | 'people';
+
+/** Clé de `Data` correspondant à une table simple. */
+export const dataKey = {
+  floors: 'floors',
+  rooms: 'rooms',
+  places: 'places',
+  balance_checks: 'checks',
+  place_fee_rules: 'feeRules',
+  people: 'people',
+} as const satisfies Record<SimpleTable, keyof Data>;

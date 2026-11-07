@@ -151,6 +151,20 @@ Les tables V1 sont gardées en lecture seule jusqu'à ce que Pierre ait vérifi�
 5. Ce qu'on ne retrouve pas après un écart devient une dépense (ou entrée) « non identifiée », suivie dans les rapports (écran 1.9).
 6. Frais demandés à chaque transfert (pourcentage ou montant), calculés par l'app et retenus pour la prochaine fois si on coche la case (écran 1.7).
 
-## 4. Non vérifié
+## 4. Mise en œuvre (7 novembre 2026, PR #5)
 
-Maquettes non testées sur un vrai Android, ni en plein soleil. Aucune requête SQL écrite ni testée : la structure ci-dessus est une proposition.
+Migration : `supabase/migrations/20261107200000_lot1_fondations.sql`. Code : `src/lib/treasury.ts` (calculs), `src/lib/movements.ts` (écritures), `src/components/views/` (un écran par fichier). Écarts par rapport à la proposition ci-dessus, à valider par Pierre :
+
+1. **Solde de départ** : nouveau genre de mouvement `opening`. Sans lui, le solde de référence d'un lieu n'appartiendrait à aucune room et tout l'argent de départ serait « à clarifier ». Le solde de départ va dans Perso (premiers pas, reprise V1) ou dans la room choisie (nouveau lieu, première vérification d'un lieu au solde inconnu).
+2. **Calculs dans le navigateur** (`src/lib/treasury.ts`) plutôt qu'en vues SQL : le mode démo en a besoin, et une seule implémentation évite deux calculs qui divergent. Les données sont lues par pages de 1 000 lignes. Des vues SQL pourront venir pour les rapports (lot 7).
+3. **Écart d'un lieu** = solde − somme de toutes ses écritures ; part à clarifier = écart + écritures sans room. C'est équivalent au §2.2, mais reste juste quand une opération sans room est datée avant le contrôle.
+4. **Colonnes ajoutées à `movements`** : `group_id` (transfert et ses frais, prêt et dépense), `for_room_id` (room bénéficiaire quand la réponse « prêt / rémunération » est en attente), `fees_answer` (oui, non, je ne sais pas), `amount_estimated` (sortie retrouvée au montant estimé).
+5. **« Je verrai plus tard »** : la dépense sort de la room qui a payé (sa part du lieu reste juste) et reste « à compléter ».
+6. **Enregistrement atomique** : fonction `save_movements` (droits de l'appelant, RLS appliquée) qui crée, remplace ou supprime des mouvements et leurs écritures en une transaction.
+7. **Reprise V1** : la room s'appelle « Perso » (et non le prénom), comme dans les maquettes. Seuls les comptes V1 ayant fini l'onboarding (ou ayant des comptes) sont repris ; les autres passent par les premiers pas. Les tables V1 passent en lecture seule (droits d'écriture retirés), budgets et objectifs compris : ils ne s'affichent plus jusqu'au lot qui les reprend.
+8. **Apprendre** montre les quatre leçons V1 (passées au tutoiement) plutôt qu'un écran « bientôt ». **Échéances** affiche « bientôt ».
+9. Sur ordinateur, l'app s'affiche en colonne de téléphone centrée.
+
+## 5. Non vérifié
+
+Migration testée sur un PostgreSQL 16 local avec des bouchons d'`auth` et de `storage` (reprise V1 : soldes identiques à la V1, RLS entre deux utilisateurs, atomicité de `save_movements`), **pas sur Supabase** (PostgreSQL 17). Parcours testés en mode démo (Playwright, 400 px et 1 280 px), pas avec un vrai compte : inscription, e-mail de confirmation, mot de passe oublié, envoi d'images et lecture des données Supabase restent à tester. Pas testé sur un vrai Android.

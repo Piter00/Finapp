@@ -42,6 +42,10 @@ Audit du code fait le 4 novembre 2026 sur `main` (commit `574735e`), mis à jour
 - [ ] Accessibilité : boutons icônes sans `aria-label`, modales sans gestion du focus ni fermeture par Échap.
 - [ ] Mélange vous / tu dans l'interface (à trancher).
 
+## Lot 1 (PR #5, 7 novembre 2026)
+
+Le lot 1 remplace les écrans V1. Il règle au passage : limite des 1 000 lignes (lecture par pages), rechargement complet après chaque ajout (les écritures sont appliquées en mémoire), courbe « trajectoire » (supprimée), épargne comptée deux fois (plus d'épargne déclarée), suppression en cascade sans avertissement (on n'efface plus de lieu), erreurs Supabase en anglais, toasts qui se chevauchent, mot de passe oublié, `emailRedirectTo`, montants collés (U+00A0), mélange vous / tu. Restent ouverts : accessibilité des boutons et dialogues à revoir écran par écran, modale de saisie sans gestion du focus, pas de tests unitaires des calculs.
+
 ## Prochaines étapes recommandées
 
 1. ~~Restructurer le code sans changer le comportement~~ (PR #1, en relecture).

@@ -1,113 +1,194 @@
-import type { Data } from './types';
-import { currentMonth, today, uid } from './format';
+import { blankMovement, opening, placeTransfer, roomTransfer } from './movements';
+import { uid } from './format';
+import type { BalanceCheck, Data, Entry, Floor, MovementInput, Place, Room } from './types';
 
-/** Données fictives du mode démo, datées dans le mois en cours. */
+const DAY = 86_400_000;
+const ago = (days: number, hours = 0) => new Date(Date.now() - days * DAY - hours * 3_600_000).toISOString();
+
+/** Sépare des mouvements à enregistrer en mouvements et écritures. */
+export function splitInputs(items: MovementInput[]) {
+  const movements = items.map((item) => {
+    const { entries, ...movement } = item;
+    void entries;
+    return movement;
+  });
+  const entries: Entry[] = items.flatMap((item) =>
+    item.entries.map((e) => ({ ...e, id: uid(), movement_id: item.id })),
+  );
+  return { movements, entries };
+}
+
+/**
+ * Données fictives du mode démo : Perso, une agence et un floor E-commerce de deux boutiques,
+ * cinq lieux, un écart sur Orange Money et quelques opérations à compléter. Rien n'est envoyé à Supabase.
+ */
 export function createDemoData(): Data {
-  const m = today().slice(0, 7);
-  const d = (day: number) => `${m}-${String(day).padStart(2, '0')}`;
-  const main = 'demo-main';
-  const savings = 'demo-savings';
-  const month = currentMonth();
-  return {
-    profile: {
-      full_name: 'Alex',
-      currency: 'XOF',
-      monthly_income: 450000,
-      initial_savings: 680000,
-      onboarding_complete: true,
-    },
-    accounts: [
-      { id: main, name: 'Compte principal', kind: 'checking', opening_balance: 210000 },
-      { id: savings, name: 'Épargne', kind: 'savings', opening_balance: 680000 },
-    ],
-    transactions: [
-      {
-        id: uid(),
-        account_id: main,
-        kind: 'income',
-        amount: 450000,
-        category: 'Salaire',
-        description: 'Salaire du mois',
-        behavior: null,
-        occurred_on: d(2),
-      },
-      {
-        id: uid(),
-        account_id: main,
-        kind: 'expense',
-        amount: 135000,
-        category: 'Logement',
-        description: 'Loyer',
-        behavior: 'besoin',
-        occurred_on: d(3),
-      },
-      {
-        id: uid(),
-        account_id: main,
-        kind: 'expense',
-        amount: 48000,
-        category: 'Alimentation',
-        description: 'Courses de la semaine',
-        behavior: 'besoin',
-        occurred_on: d(7),
-      },
-      {
-        id: uid(),
-        account_id: main,
-        kind: 'expense',
-        amount: 18000,
-        category: 'Transport',
-        description: 'Déplacements',
-        behavior: 'habitude',
-        occurred_on: d(10),
-      },
-      {
-        id: uid(),
-        account_id: main,
-        kind: 'expense',
-        amount: 15000,
-        category: 'Loisirs',
-        description: 'Sortie entre amis',
-        behavior: 'plaisir',
-        occurred_on: d(13),
-      },
-      {
-        id: uid(),
-        account_id: main,
-        kind: 'expense',
-        amount: 12000,
-        category: 'Shopping',
-        description: 'Achat spontané',
-        behavior: 'impulsion',
-        occurred_on: d(15),
-      },
-      {
-        id: uid(),
-        account_id: main,
-        kind: 'expense',
-        amount: 22000,
-        category: 'Factures',
-        description: 'Internet et électricité',
-        behavior: 'besoin',
-        occurred_on: d(17),
-      },
-    ],
-    budgets: [
-      { id: uid(), category: 'Logement', month, amount: 150000 },
-      { id: uid(), category: 'Alimentation', month, amount: 90000 },
-      { id: uid(), category: 'Transport', month, amount: 40000 },
-      { id: uid(), category: 'Loisirs', month, amount: 35000 },
-      { id: uid(), category: 'Shopping', month, amount: 25000 },
-    ],
-    goals: [
-      { id: 'g1', name: 'Fonds d’urgence', target_amount: 1000000, target_date: null },
-      { id: 'g2', name: 'Vacances', target_amount: 500000, target_date: null },
-      { id: 'g3', name: 'Nouvel ordinateur', target_amount: 700000, target_date: null },
-    ],
-    contributions: [
-      { id: uid(), goal_id: 'g1', amount: 340000, contributed_on: d(5) },
-      { id: uid(), goal_id: 'g2', amount: 120000, contributed_on: d(8) },
-      { id: uid(), goal_id: 'g3', amount: 95000, contributed_on: d(14) },
-    ],
+  const floor: Floor = {
+    id: uid(),
+    name: 'E-commerce',
+    color: '#C9683F',
+    image_path: null,
+    position: 0,
+    archived_at: null,
   };
+  const room = (name: string, color: string, position: number, extra: Partial<Room> = {}): Room => ({
+    id: uid(),
+    kind: 'activity',
+    name,
+    floor_id: null,
+    color,
+    image_path: null,
+    position,
+    archived_at: null,
+    ...extra,
+  });
+  const perso = room('Perso', '#0E7C66', 0, { kind: 'personal' });
+  const agence = room('Agence', '#1F4F8A', 1);
+  const lino = room('Lino', '#B5502A', 2, { floor_id: floor.id });
+  const kora = room('Kora', '#6B4E9B', 3, { floor_id: floor.id });
+
+  const place = (name: string, kind: Place['kind'], color: string, position: number): Place => ({
+    id: uid(),
+    kind,
+    name,
+    color,
+    image_path: null,
+    position,
+    archived_at: null,
+  });
+  const wave = place('Wave', 'mobile_money', '#1D7FC4', 0);
+  const om = place('Orange Money', 'mobile_money', '#E06A1B', 1);
+  const banque = place('Banque', 'bank', '#2D3A4A', 2);
+  const carte = place('Carte prépayée', 'card', '#3B3F8F', 3);
+  const especes = place('Espèces', 'cash', '#5C6B3A', 4);
+
+  const checks: BalanceCheck[] = [];
+  const check = (p: Place, status: BalanceCheck['status'], amount: number | null, at: string, computed?: number) => {
+    checks.push({ id: uid(), place_id: p.id, status, amount, computed_amount: computed ?? null, checked_at: at });
+  };
+
+  const items: MovementInput[] = [];
+  const start = ago(30);
+  // Soldes de départ, il y a 30 jours.
+  const starts: [Place, Room, number][] = [
+    [wave, perso, 90_000],
+    [wave, agence, 60_000],
+    [om, perso, 52_000],
+    [banque, agence, 150_000],
+    [banque, kora, 30_000],
+    [carte, perso, 6_000],
+    [especes, perso, 20_000],
+  ];
+  for (const p of [wave, om, banque, carte, especes]) check(p, 'estimated', 0, start);
+  for (const [p, r, amount] of starts) items.push({ ...opening({ placeId: p.id, roomId: r.id, amount, at: start }) });
+  // On recale les contrôles de départ sur la somme de leurs soldes de départ.
+  for (const c of checks) c.amount = starts.filter(([p]) => p.id === c.place_id).reduce((n, [, , a]) => n + a, 0);
+
+  const op = (
+    kind: 'expense' | 'income',
+    p: Place | null,
+    r: Room | null,
+    amount: number,
+    at: string,
+    fields: Partial<MovementInput> = {},
+  ) =>
+    items.push({
+      ...blankMovement(kind, { occurred_at: at, created_at: at, ...fields }),
+      entries: [{ place_id: p?.id || null, room_id: r?.id || null, amount: kind === 'income' ? amount : -amount }],
+    });
+
+  op('income', banque, agence, 300_000, ago(12), { category: 'Client', note: 'Client Kouassi, logo' });
+  op('income', banque, agence, 150_000, ago(0, 2), { category: 'Client', note: 'Client Diallo, site vitrine' });
+  op('expense', banque, agence, 18_000, ago(6), { category: 'Transport' });
+  op('expense', carte, lino, 5_000, ago(3), { category: 'Publicité', note: 'Pubs Lino' });
+  op('expense', carte, lino, 5_000, ago(2), { category: 'Publicité', note: 'Pubs Lino' });
+  op('income', wave, lino, 60_000, ago(5), { category: 'Vente' });
+  op('income', banque, kora, 45_000, ago(4), { category: 'Vente' });
+  op('expense', banque, kora, 19_000, ago(4), { category: 'Marchandises' });
+  // Sorties habituelles sur Orange Money (base des suggestions de « Ranger un écart »).
+  for (const d of [20, 13, 6])
+    op('expense', om, perso, 1_000, ago(d), { category: 'Crédit téléphone', motive: 'besoin' });
+  for (const d of [18, 11, 9, 4]) op('expense', om, perso, 1_500, ago(d), { category: 'Transport', motive: 'besoin' });
+  op('expense', om, perso, 2_000, ago(8), { category: 'Repas', motive: 'plaisir' });
+  op('expense', wave, perso, 3_500, ago(7), { category: 'Courses', motive: 'besoin' });
+  op('expense', especes, perso, 2_500, ago(5), { category: 'Repas', motive: 'habitude' });
+  // À compléter et à ranger.
+  op('expense', banque, agence, 12_000, ago(1), { source: 'quick' });
+  op('expense', wave, null, 7_000, ago(1, 3), { source: 'quick', category: 'Repas' });
+  op('expense', especes, null, 5_000, ago(3), { source: 'quick' });
+  // L'agence verse 100 000 F à Pierre, et un transfert Wave → carte avec 1 % de frais.
+  items.push(
+    ...roomTransfer({ kind: 'room_payment', from: agence.id, to: perso.id, placeId: banque.id, amount: 100_000 }),
+  );
+  const transfer = placeTransfer({
+    from: wave.id,
+    to: carte.id,
+    roomId: perso.id,
+    sent: 15_000,
+    fee: 150,
+    feesAnswer: 'yes',
+  });
+  for (const t of transfer) t.occurred_at = ago(2);
+  items.push(...transfer);
+  // Prêt de Kora à Lino, dans le floor.
+  items.push(...roomTransfer({ kind: 'room_loan', from: kora.id, to: lino.id, placeId: banque.id, amount: 15_000 }));
+
+  const { movements, entries } = splitInputs(items);
+  const data: Data = {
+    profile: { full_name: 'Awa', currency: 'XOF', onboarding_complete: true },
+    floors: [floor],
+    rooms: [perso, agence, lino, kora],
+    places: [wave, om, banque, carte, especes],
+    checks,
+    feeRules: [
+      {
+        id: uid(),
+        place_id: wave.id,
+        to_place_id: carte.id,
+        operation: 'send',
+        mode: 'percent',
+        value: 1,
+        min_fee: null,
+        max_fee: null,
+        confirmed: true,
+      },
+    ],
+    people: [],
+    movements,
+    entries,
+  };
+
+  // Vérifications récentes : Wave vérifié hier (une entrée oubliée de 15 500 F), Banque lundi, carte ce matin.
+  const balanceOf = (p: Place, at: string) =>
+    entries
+      .filter((e) => e.place_id === p.id)
+      .filter((e) => {
+        const m = movements.find((x) => x.id === e.movement_id)!;
+        return new Date(m.occurred_at) > new Date(start) && new Date(m.occurred_at) <= new Date(at);
+      })
+      .reduce((n, e) => n + e.amount, checks.find((c) => c.place_id === p.id)!.amount || 0);
+  const verify = (p: Place, at: string, delta = 0) => {
+    const computed = balanceOf(p, at);
+    data.checks.push({
+      id: uid(),
+      place_id: p.id,
+      status: 'verified',
+      amount: computed + delta,
+      computed_amount: computed,
+      checked_at: at,
+    });
+  };
+  verify(wave, ago(1), 15_500);
+  verify(banque, ago(4));
+  verify(carte, ago(0, 4));
+  // Orange Money : estimé, pas vérifié depuis 9 jours.
+  data.checks.push({
+    id: uid(),
+    place_id: om.id,
+    status: 'estimated',
+    amount: balanceOf(om, ago(9)),
+    computed_amount: null,
+    checked_at: ago(9),
+  });
+  return data;
 }

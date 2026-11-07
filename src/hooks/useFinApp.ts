@@ -1,35 +1,54 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { DEMO_STORAGE_KEY } from '@/lib/constants';
-import { createDemoData } from '@/lib/demo';
+import { createDemoData, splitInputs } from '@/lib/demo';
+import { frenchError } from '@/lib/errors';
 import { uid } from '@/lib/format';
-import {
-  TABLES,
-  type Account,
-  type Budget,
-  type Contribution,
-  type Data,
-  type Goal,
-  type Profile,
-  type Table,
-  type Transaction,
-} from '@/lib/types';
+import { blobToDataUrl, shrinkImage } from '@/lib/images';
+import { dataKey, type Data, type MovementInput, type Profile, type SimpleTable } from '@/lib/types';
 
-type DataKey = Exclude<keyof Data, 'profile'>;
-
-/** Clé de `Data` correspondant à une table Supabase. */
-const keyOf = (table: Table): keyof Data =>
-  table === 'goal_contributions' ? 'contributions' : table === 'profiles' ? 'profile' : table;
-
-export type SaveOperation = 'insert' | 'upsert';
 export type AuthMode = 'signin' | 'signup';
 
+const PAGE = 1000;
+
+/** Lit toutes les lignes d'une table, par pages de 1 000 (limite de Supabase). */
+async function fetchAll(table: string, userId: string) {
+  const client = supabase!;
+  const rows: Record<string, unknown>[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await client
+      .from(table)
+      .select('*')
+      .eq('user_id', userId)
+      .order('id')
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < PAGE) return rows;
+  }
+}
+
+/** Applique des mouvements enregistrés (et des suppressions) aux données en mémoire. */
+function applyMovements(data: Data, items: MovementInput[], remove: string[]): Data {
+  const replaced = new Set([...remove, ...items.map((i) => i.id)]);
+  const { movements, entries } = splitInputs(items);
+  return {
+    ...data,
+    movements: [...data.movements.filter((m) => !replaced.has(m.id)), ...movements],
+    entries: [...data.entries.filter((e) => !replaced.has(e.movement_id)), ...entries],
+  };
+}
+
+/** URL affichable d'une image : URL data (démo) ou URL signée du bucket privé. */
+const isInline = (path: string) => path.startsWith('data:');
+
 /**
- * État global de FinApp : session Supabase, données de l'utilisateur ou du mode démo,
- * et opérations d'écriture. En mode démo, tout reste dans le localStorage du navigateur.
+ * État global de FinApp : session Supabase, données de l'utilisateur ou du mode démo, et écritures.
+ * Chaque écriture est d'abord enregistrée (sauf en démo), puis appliquée aux données en mémoire,
+ * sans tout recharger. En mode démo, tout reste dans le localStorage du navigateur.
  */
 export function useFinApp() {
   const [user, setUser] = useState<User | null>(null);
@@ -37,39 +56,65 @@ export function useFinApp() {
   const [demo, setDemo] = useState(false);
   const [data, setData] = useState<Data | null>(null);
   const [notice, setNotice] = useState('');
+  const [recovery, setRecovery] = useState(false);
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const flash = useCallback((message: string) => {
+    if (timer.current) clearTimeout(timer.current);
     setNotice(message);
-    setTimeout(() => setNotice(''), 4500);
+    timer.current = setTimeout(() => setNotice(''), 4500);
+  }, []);
+
+  const signImages = useCallback(async (paths: string[]) => {
+    const remote = [...new Set(paths.filter((p) => p && !isInline(p)))];
+    if (!supabase || !remote.length) return;
+    const { data: signed } = await supabase.storage.from('images').createSignedUrls(remote, 60 * 60 * 12);
+    const urls: Record<string, string> = {};
+    for (const s of signed || []) if (s.path && s.signedUrl) urls[s.path] = s.signedUrl;
+    setImageUrls((current) => ({ ...current, ...urls }));
   }, []);
 
   const load = useCallback(
     async (u: User) => {
       if (!supabase) return;
-      const client = supabase;
-      const result = await Promise.all(TABLES.map((t) => client.from(t).select('*').eq('user_id', u.id)));
-      const bad = result.find((r) => r.error);
-      if (bad?.error) {
-        flash(`Chargement impossible : ${bad.error.message}`);
-        return;
+      try {
+        const [profiles, floors, rooms, places, checks, feeRules, people, movements, entries] = await Promise.all(
+          [
+            'profiles',
+            'floors',
+            'rooms',
+            'places',
+            'balance_checks',
+            'place_fee_rules',
+            'people',
+            'movements',
+            'entries',
+          ].map((t) => fetchAll(t, u.id)),
+        );
+        const p = profiles[0] as Profile | undefined;
+        const next = {
+          profile: {
+            full_name: p?.full_name || u.user_metadata?.full_name || '',
+            currency: 'XOF',
+            onboarding_complete: !!p?.onboarding_complete,
+          },
+          floors,
+          rooms,
+          places,
+          checks,
+          feeRules,
+          people,
+          movements,
+          entries,
+        } as unknown as Data;
+        setData(next);
+        void signImages([...next.rooms, ...next.floors, ...next.places].map((x) => x.image_path || ''));
+      } catch (e) {
+        flash(`Chargement impossible : ${frenchError(e)}`);
       }
-      const [p, a, t, b, g, c] = result.map((r) => r.data || []);
-      setData({
-        profile: (p[0] as Profile) || {
-          full_name: u.user_metadata?.full_name || '',
-          currency: 'XOF',
-          monthly_income: 0,
-          initial_savings: 0,
-          onboarding_complete: false,
-        },
-        accounts: a as Account[],
-        transactions: t as Transaction[],
-        budgets: b as Budget[],
-        goals: g as Goal[],
-        contributions: c as Contribution[],
-      });
     },
-    [flash],
+    [flash, signImages],
   );
 
   useEffect(() => {
@@ -98,14 +143,15 @@ export function useFinApp() {
     });
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       const u = session?.user || null;
       setUser(u);
-      if (u) {
+      if (u && (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY')) {
         setDemo(false);
         localStorage.removeItem(DEMO_STORAGE_KEY);
         setTimeout(() => load(u), 0);
-      } else if (!localStorage.getItem(DEMO_STORAGE_KEY)) setData(null);
+      } else if (!u && !localStorage.getItem(DEMO_STORAGE_KEY)) setData(null);
     });
     return () => subscription.unsubscribe();
   }, [load]);
@@ -114,90 +160,121 @@ export function useFinApp() {
     if (demo && data) localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(data));
   }, [demo, data]);
 
-  /** Ajoute (ou remplace, pour `upsert`) un enregistrement puis recharge les données. Lève une erreur en cas d'échec. */
-  const save = async (table: Table, record: Record<string, unknown>, operation: SaveOperation = 'insert') => {
-    if (demo) {
-      const key = keyOf(table);
-      setData((current) => {
-        if (!current) return current;
-        if (key === 'profile') return { ...current, profile: { ...current.profile, ...record } as Profile };
-        const arr = current[key] as unknown as Record<string, unknown>[];
-        const item: Record<string, unknown> = { id: uid(), ...record };
-        return {
-          ...current,
-          [key]:
-            operation === 'upsert'
-              ? [...arr.filter((x) => x.category !== item.category || x.month !== item.month), item]
-              : [...arr, item],
-        };
-      });
-      return;
-    }
+  const requireUser = () => {
     if (!supabase || !user) throw Error('Connecte-toi pour enregistrer');
-    const payload = { ...record, user_id: user.id };
-    const q =
-      operation === 'upsert'
-        ? supabase
-            .from(table)
-            .upsert(payload, { onConflict: table === 'budgets' ? 'user_id,category,month' : 'user_id' })
-        : supabase.from(table).insert(payload);
-    const { error } = await q;
-    if (error) throw error;
-    await load(user);
+    return { client: supabase, user };
   };
 
-  /** Supprime un enregistrement après confirmation (et ses éléments liés). */
-  const remove = async (table: Table, id: string) => {
-    if (!confirm('Supprimer cet élément ?')) return;
-    try {
-      if (demo) {
-        const key = keyOf(table) as DataKey;
-        setData((current) => {
-          if (!current) return current;
-          return {
+  /** Crée, remplace ou supprime des mouvements avec leurs écritures, en une seule transaction. */
+  const saveMovements = async (items: MovementInput[], remove: string[] = []) => {
+    if (!demo) {
+      const { client } = requireUser();
+      const { error } = await client.rpc('save_movements', { p_items: items, p_delete: remove });
+      if (error) throw Error(frenchError(error));
+    }
+    setData((current) => (current ? applyMovements(current, items, remove) : current));
+  };
+
+  /** Ajoute une ligne à une table simple (l'identifiant est créé ici). */
+  const insertRow = async <T extends object>(table: SimpleTable, row: T) => {
+    const record = { id: uid(), ...row };
+    if (!demo) {
+      const { client, user } = requireUser();
+      const { error } = await client.from(table).insert({ ...record, user_id: user.id });
+      if (error) throw Error(frenchError(error));
+    }
+    const key = dataKey[table];
+    setData((current) => (current ? { ...current, [key]: [...(current[key] as unknown[]), record] } : current));
+    return record as T & { id: string };
+  };
+
+  /** Modifie une ligne d'une table simple. */
+  const updateRow = async (table: SimpleTable, id: string, patch: Record<string, unknown>) => {
+    if (!demo) {
+      const { client, user } = requireUser();
+      const { error } = await client.from(table).update(patch).eq('id', id).eq('user_id', user.id);
+      if (error) throw Error(frenchError(error));
+    }
+    const key = dataKey[table];
+    setData((current) =>
+      current
+        ? {
             ...current,
-            [key]: (current[key] as { id: string }[]).filter((x) => x.id !== id),
-            ...(table === 'goals' ? { contributions: current.contributions.filter((x) => x.goal_id !== id) } : {}),
-            ...(table === 'accounts' ? { transactions: current.transactions.filter((x) => x.account_id !== id) } : {}),
-          };
-        });
-      } else if (supabase && user) {
-        const { error } = await supabase.from(table).delete().eq('id', id).eq('user_id', user.id);
-        if (error) throw error;
-        await load(user);
-      }
-      flash('Élément supprimé');
-    } catch (e) {
-      flash((e as Error).message);
-    }
+            [key]: (current[key] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...patch } : x)),
+          }
+        : current,
+    );
   };
 
-  const authenticate = async (mode: AuthMode, email: string, password: string, fullName: string) => {
-    if (!supabase) {
-      flash('Connexion indisponible pour le moment');
-      return;
+  /** Enregistre le profil (prénom, premiers pas terminés). */
+  const saveProfile = async (patch: Partial<Profile>) => {
+    if (!demo) {
+      const { client, user } = requireUser();
+      const { error } = await client
+        .from('profiles')
+        .upsert({ ...data?.profile, ...patch, user_id: user.id, currency: 'XOF' }, { onConflict: 'user_id' });
+      if (error) throw Error(frenchError(error));
     }
+    setData((current) => (current ? { ...current, profile: { ...current.profile, ...patch } } : current));
+  };
+
+  /** Réduit puis envoie une image ; renvoie le chemin à enregistrer dans `image_path`. */
+  const uploadImage = async (file: File) => {
+    const blob = await shrinkImage(file);
+    if (demo) return blobToDataUrl(blob);
+    const { client, user } = requireUser();
+    const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+    const path = `${user.id}/${uid()}.${ext}`;
+    const { error } = await client.storage.from('images').upload(path, blob, { contentType: blob.type });
+    if (error) throw Error(frenchError(error));
+    const url = URL.createObjectURL(blob);
+    setImageUrls((current) => ({ ...current, [path]: url }));
+    return path;
+  };
+
+  const imageSrc = (path: string | null) => (!path ? null : isInline(path) ? path : imageUrls[path] || null);
+
+  const redirectTo = () => (typeof window === 'undefined' ? undefined : window.location.origin);
+
+  /** Connexion ou inscription. Renvoie un message à afficher (vide si tout va bien). */
+  const authenticate = async (mode: AuthMode, email: string, password: string, fullName: string) => {
+    if (!supabase) return 'Connexion indisponible pour le moment.';
     const r =
       mode === 'signup'
-        ? await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName } } })
+        ? await supabase.auth.signUp({
+            email,
+            password,
+            options: { data: { full_name: fullName }, emailRedirectTo: redirectTo() },
+          })
         : await supabase.auth.signInWithPassword({ email, password });
-    if (r.error) {
-      flash(r.error.message);
-      return;
-    }
-    if (mode === 'signup' && !r.data.session) flash('Vérifie ton e-mail pour activer ton compte.');
-    else if (r.data.user) {
-      setUser(r.data.user);
-      setDemo(false);
-      await load(r.data.user);
-    }
+    if (r.error) throw Error(frenchError(r.error));
+    if (mode === 'signup' && !r.data.session) return 'check-email';
+    // Le chargement des données est lancé par l'événement SIGNED_IN (voir plus haut).
+    return '';
+  };
+
+  /** Envoie l'e-mail « mot de passe oublié ». */
+  const sendReset = async (email: string) => {
+    if (!supabase) throw Error('Connexion indisponible pour le moment.');
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectTo() });
+    if (error) throw Error(frenchError(error));
+  };
+
+  /** Choisit un nouveau mot de passe après le lien reçu par e-mail. */
+  const updatePassword = async (password: string) => {
+    if (!supabase) throw Error('Connexion indisponible pour le moment.');
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw Error(frenchError(error));
+    setRecovery(false);
   };
 
   const startDemo = () => {
     setData(createDemoData());
     setDemo(true);
-    flash('Mode démo actif — tes essais restent dans ce navigateur.');
+    flash('Mode démo : tes essais restent dans ce navigateur.');
   };
+
+  const resetDemo = () => setData(createDemoData());
 
   const signout = async () => {
     if (demo) {
@@ -211,5 +288,27 @@ export function useFinApp() {
     }
   };
 
-  return { user, authReady, demo, data, notice, flash, save, remove, authenticate, startDemo, signout };
+  return {
+    user,
+    authReady,
+    demo,
+    data,
+    notice,
+    recovery,
+    flash,
+    saveMovements,
+    insertRow,
+    updateRow,
+    saveProfile,
+    uploadImage,
+    imageSrc,
+    authenticate,
+    sendReset,
+    updatePassword,
+    startDemo,
+    resetDemo,
+    signout,
+  };
 }
+
+export type FinAppState = ReturnType<typeof useFinApp>;
