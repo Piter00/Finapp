@@ -4,6 +4,22 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-07 — Claude (directions visuelles)
+
+**Fait**
+
+- Deux directions visuelles cliquables pour téléphone (Home, room Agence, saisie rapide) : « A · La maison » et « B · Plein soleil ». Résumé et lien dans `docs/design/DIRECTIONS_VISUELLES.md`.
+- Défauts de la V1 traités dans les maquettes : montants sans espaces (cause probable : U+202F produit par `Intl` fr-FR), courbe « trajectoire » remplacée par « Fin de mois » (prévu face à réel), conseil remonté en haut.
+
+**Décisions**
+
+- Aucune : Pierre choisit la direction (ou un mélange).
+
+**Reste à faire**
+
+- Choix de la direction par Pierre, puis détail de tous les écrans du lot 1 (Home, saisie rapide, rooms, lieux et soldes, opérations à compléter, transferts) et structure des données.
+- Tester le rendu sur un vrai Android avant de figer.
+
 ## 2026-11-07 — Claude (modèle produit validé)
 
 **Fait**
