@@ -47,7 +47,7 @@ Variables d'environnement (publiques, côté client) : `NEXT_PUBLIC_SUPABASE_URL
 
 ## Données
 
-Migrations : `supabase/migrations/20260921180000_finapp_v1.sql` (appliquée en production) et `20261107200000_lot1_fondations.sql` (lot 1, **pas encore appliquée** : elle attend l'accord de Pierre).
+Migrations : `supabase/migrations/20260921180000_finapp_v1.sql` (appliquée en production) et `20261107200000_lot1_fondations.sql` (lot 1, appliquée en production le 7 novembre 2026 avec l'accord de Pierre ; la base n'avait encore aucun compte, la reprise V1 n'a donc rien repris).
 
 Lot 1 : `floors`, `rooms`, `places`, `balance_checks`, `place_fee_rules`, `people`, `movements`, `entries`, plus la fonction `save_movements` et le bucket privé `images`. RLS partout (`auth.uid() = user_id`), clés étrangères composites `(id, user_id)`, montants en francs entiers (`bigint`). Les tables V1 (`accounts`, `transactions`, `budgets`, `goals`, `goal_contributions`) sont reprises puis passent en lecture seule ; `profiles` reste utilisée (prénom, premiers pas terminés). Détails et écarts avec la spécification : `docs/LOT1_FONDATIONS.md`, §4.
 
@@ -63,6 +63,6 @@ Règles de calcul (`src/lib/treasury.ts`) : solde d'un lieu = dernier contrôle 
 
 ## Ce qui n'a jamais été vérifié avec un vrai compte
 
-Avant de déployer le lot 1 : appliquer la migration (le nouveau code ne marche pas sans elle), puis régler dans Supabase Auth l'URL du site et les URL de retour sur le domaine Vercel.
+Migration du lot 1 appliquée. Reste à régler dans Supabase Auth l'URL du site et les URL de retour sur le domaine Vercel (à faire par Pierre).
 
 Réception et lien de l'e-mail de confirmation (URL de retour à configurer dans Supabase vers le domaine Vercel), onboarding après une vraie inscription, lecture et écriture Supabase depuis une session, isolation entre deux utilisateurs.
