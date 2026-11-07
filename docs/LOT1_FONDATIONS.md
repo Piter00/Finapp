@@ -68,7 +68,16 @@ Deux onglets :
 ### 1.8 Lieux et vérification
 
 - **Lieux** : total, puis chaque lieu avec son solde, son état (vérifié le…, estimé, inconnu), et la répartition entre rooms en barre (avec la part « à clarifier »). Un lieu non vérifié depuis 7 jours affiche « Vérifier mon solde ». Lien « Transférer entre deux lieux ».
-- **Vérifier un solde** : « Que montre ton appli ? », clavier, et l'écart calculé en direct (« Il manque 3 500 F, peut-être une dépense pas notée »). Valider crée un nouveau solde de référence ; l'écart apparaît dans À clarifier.
+- **Vérifier un solde** : « Que montre ton appli ? », clavier, et l'écart calculé en direct (« Il manque 3 500 F, peut-être une dépense pas notée »). Valider crée un nouveau solde de référence ; l'écart apparaît dans À clarifier, et « Ranger l'écart maintenant » ouvre l'écran 1.9.
+
+### 1.9 Ranger un écart (sorties ou entrées oubliées)
+
+Cas fréquent soulevé par Pierre : le solde de l'appli (Orange Money par exemple) ne correspond pas à l'app, et on ne se souvient plus de toutes les sorties. Depuis « Vérifier un solde » ou « À clarifier » :
+
+1. **Se souvenir.** L'écran rappelle la période (« du 29 oct. à aujourd'hui ») et propose, d'un toucher, les sorties habituelles de ce lieu (catégories et montants les plus fréquents sur les 60 derniers jours : crédit téléphone, taxi, repas…), ainsi que les **frais** si des retraits ou transferts ont été notés sans frais sur ce lieu. Chaque suggestion cochée devient une vraie opération. Le reste à retrouver se met à jour en direct.
+2. **Regarder la source.** Rappel d'ouvrir l'historique de l'appli du lieu (Wave, Orange Money…), la source la plus sûre.
+3. **Ranger le reste.** Ce qui n'est pas retrouvé devient une **dépense non identifiée** (ou une **entrée non identifiée** si l'écart est positif), dans la room choisie (Perso par défaut). Le libre redevient juste, sans inventer de catégorie. On peut aussi laisser l'écart à clarifier.
+4. **Apprendre sans jugement.** Les rapports (lot 7) montrent le total non identifié du mois et son évolution. S'il augmente, l'assistant propose une astuce courte (vérifier ce lieu chaque semaine, utiliser le rappel de 20 h) et une leçon. Un lieu qui a souvent des écarts reçoit un rappel de vérification plus fréquent (lot 4).
 
 ## 2. Structure des données
 
@@ -78,15 +87,15 @@ Nouvelle migration (nouveau fichier dans `supabase/migrations/`, sans toucher à
 
 ### 2.1 Tables
 
-| Table            | Rôle                                                         | Colonnes principales                                                                                                                                                                                                                                 |
-| ---------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `floors`         | Groupe de rooms                                              | `name`, `color`, `image_path`, `position`, `archived_at`                                                                                                                                                                                             |
-| `rooms`          | Room perso ou activité                                       | `kind` (`personal`, `activity`), `name`, `floor_id` (facultatif), `color`, `image_path`, `position`, `archived_at`. Une seule room `personal` par utilisateur (index unique partiel).                                                                |
-| `places`         | Lieu d'argent                                                | `kind` (`mobile_money`, `bank`, `cash`, `card`, `safe`, `other`), `name`, `color`, `image_path`, `position`, `archived_at`                                                                                                                           |
-| `balance_checks` | Soldes de référence, historique complet                      | `place_id`, `status` (`verified`, `estimated`, `unknown`), `amount` (nul si inconnu), `checked_at`, `computed_amount` (ce que l'app attendait, pour l'historique des écarts)                                                                         |
-| `people`         | Personnes, prénom seulement                                  | `first_name`, `nickname`                                                                                                                                                                                                                             |
-| `movements`      | Ce que l'utilisateur a noté (une ligne par saisie)           | `kind` (`expense`, `income`, `place_transfer`, `room_payment`, `room_loan`, `room_repayment`), `occurred_at`, `category`, `motive` (les six motifs), `person_id`, `note`, `source` (`quick`, `form`, `v1_import`), `clarify_answer` (`later` ou nul) |
-| `entries`        | Écritures : l'argent qui bouge, lieu par lieu, room par room | `movement_id`, `place_id` (facultatif), `room_id` (facultatif), `amount` (signé, jamais nul)                                                                                                                                                         |
+| Table            | Rôle                                                         | Colonnes principales                                                                                                                                                                                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `floors`         | Groupe de rooms                                              | `name`, `color`, `image_path`, `position`, `archived_at`                                                                                                                                                                                                                                                                                |
+| `rooms`          | Room perso ou activité                                       | `kind` (`personal`, `activity`), `name`, `floor_id` (facultatif), `color`, `image_path`, `position`, `archived_at`. Une seule room `personal` par utilisateur (index unique partiel).                                                                                                                                                   |
+| `places`         | Lieu d'argent                                                | `kind` (`mobile_money`, `bank`, `cash`, `card`, `safe`, `other`), `name`, `color`, `image_path`, `position`, `archived_at`                                                                                                                                                                                                              |
+| `balance_checks` | Soldes de référence, historique complet                      | `place_id`, `status` (`verified`, `estimated`, `unknown`), `amount` (nul si inconnu), `checked_at`, `computed_amount` (ce que l'app attendait, pour l'historique des écarts)                                                                                                                                                            |
+| `people`         | Personnes, prénom seulement                                  | `first_name`, `nickname`                                                                                                                                                                                                                                                                                                                |
+| `movements`      | Ce que l'utilisateur a noté (une ligne par saisie)           | `kind` (`expense`, `income`, `place_transfer`, `room_payment`, `room_loan`, `room_repayment`), `occurred_at`, `category`, `motive` (les six motifs), `person_id`, `note`, `source` (`quick`, `form`, `v1_import`), `clarify_answer` (`later` ou nul), `unidentified` (vrai pour une dépense ou entrée non identifiée, issue d'un écart) |
+| `entries`        | Écritures : l'argent qui bouge, lieu par lieu, room par room | `movement_id`, `place_id` (facultatif), `room_id` (facultatif), `amount` (signé, jamais nul)                                                                                                                                                                                                                                            |
 
 Un mouvement a une ou plusieurs écritures :
 
@@ -102,7 +111,7 @@ Un mouvement a une ou plusieurs écritures :
 
 - **Solde d'un lieu** = montant du dernier `balance_check` + somme des écritures du lieu dont le mouvement a lieu **après** ce contrôle. Inconnu si le dernier contrôle est `unknown` et qu'aucun solde connu ne le précède.
 - **Part d'une room dans un lieu** = somme de toutes ses écritures sur ce lieu.
-- **Part à clarifier d'un lieu** = solde du lieu − somme des parts des rooms. Elle contient à la fois les écarts de vérification et les écritures sans room. Un écart n'a donc besoin d'aucune écriture : il apparaît tout seul. Le ranger crée un mouvement daté juste avant le contrôle, qui change la part de la room sans changer le solde vérifié.
+- **Part à clarifier d'un lieu** = solde du lieu − somme des parts des rooms. Elle contient à la fois les écarts de vérification et les écritures sans room. Un écart n'a donc besoin d'aucune écriture : il apparaît tout seul. Le ranger (suggestions retrouvées, puis reste en « non identifié ») crée des mouvements datés juste avant le contrôle, qui changent la part de la room sans changer le solde vérifié.
 - **Libre d'une room** = somme de toutes ses écritures (en lot 5, moins les réserves qui réduisent le libre). Une écriture sans lieu compte dans le libre de sa room et reste « à compléter ».
 - **À compléter** : mouvement dont une écriture n'a pas de lieu, ou dépense sans catégorie, ou réponse `later`.
 - **Fiabilité** = part du total des lieux qui repose sur un contrôle `verified` de moins de 7 jours.
@@ -131,6 +140,7 @@ Les tables V1 sont gardées en lecture seule jusqu'à ce que Pierre ait vérifi�
 2. Un écart de vérification n'est pas une opération : il reste visible dans « à clarifier » jusqu'à ce que tu le ranges.
 3. Montants en francs entiers (`bigint`).
 4. Prêt et remboursement entre rooms enregistrés dès le lot 1, l'écran des dettes arrivant au lot 3.
+5. Ce qu'on ne retrouve pas après un écart devient une dépense (ou entrée) « non identifiée », suivie dans les rapports (écran 1.9).
 
 ## 4. Non vérifié
 

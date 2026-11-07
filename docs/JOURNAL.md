@@ -19,7 +19,8 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 **Reste à faire**
 
-- Relecture de `docs/LOT1_FONDATIONS.md` par Pierre, en particulier les quatre points de la section 3.
+- Ajout, à la demande de Pierre, du cas des sorties oubliées : écran « Ranger un écart » (suggestions d'habitudes et de frais, puis « dépense non identifiée » suivie dans les rapports), section 1.9.
+- Relecture de `docs/LOT1_FONDATIONS.md` par Pierre, en particulier les points de la section 3.
 - Tester le rendu sur un vrai Android avant de figer.
 - Ensuite : migration SQL et code du lot 1.
 
