@@ -4,6 +4,80 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-07 — Claude (modèle produit validé)
+
+**Fait**
+
+- Ajouts au modèle à la demande de Pierre : groupes de rooms (Floor), entrées et dépenses fixes avec prévisionnel du mois, rapports hebdomadaire et mensuel, premier module de leçons sur les notions de l'app, images pour rooms et lieux, cas pratique carte prépayée et pubs. [PR #3](https://github.com/Piter00/Finapp/pull/3).
+- `AGENTS.md` (tutoiement partout, lire le modèle) et `docs/CONTEXTE.md` (nouveau cap) mis à jour.
+
+**Décisions**
+
+- Pierre valide `docs/MODELE_PRODUIT.md` le 7 novembre 2026.
+
+**Reste à faire**
+
+- Fusion de la PR #3 dans la branche de la PR #2, puis de la PR #2 dans `main`.
+- Prochaine étape : spécifier les écrans et le schéma de données du lot 1 (fondations), puis prototyper.
+
+## 2026-11-06 — Claude (modèle produit)
+
+**Fait**
+
+- Réponses de Pierre aux questions de suivi ajoutées à `docs/DECISIONS_PRODUIT.md` : dette interne = vraie dette, un tableau de bord par activité, motifs d'achat et budgets conservés (notables après la saisie), rappels 8 h / 13 h / 20 h, test seul d'abord, XOF au départ.
+- Premier brouillon de `docs/MODELE_PRODUIT.md` : notions (espaces, lieux, opérations, dettes, échéances, réserves), règles de calcul, écrans, assistant, ordre de construction. [PR #3](https://github.com/Piter00/Finapp/pull/3).
+
+**Reste à faire**
+
+- Relecture du modèle par Pierre. Pas de code avant validation.
+
+**Décisions (suite, même jour)**
+
+- Budgets dans chaque room, patrimoine financier seulement, versement d'activité = dépense de l'activité + revenu perso, l'argent d'une activité lui appartient, noms Room et Home, ordre de remboursement par priorité puis échéance.
+
+## 2026-11-06 — Claude (réponses de Pierre)
+
+**Fait**
+
+- Pierre a répondu au questionnaire sous forme de QCM dans le fil de discussion. Réponses et conséquences consignées dans `docs/DECISIONS_PRODUIT.md` (décidé, déduit, ouvert) : [PR #3](https://github.com/Piter00/Finapp/pull/3).
+
+**Décisions**
+
+- Voir `docs/DECISIONS_PRODUIT.md`. En bref : nouveau cap validé avec l'éducation au cœur, promesse « je sais où est mon argent, je connais mon objectif et j'ai un plan », public mixte et perso dès le départ, tu partout, usage mobile, saisie au montant seul, rappels 3 fois par jour, suivi manuel des wallets, vraies finances pendant la bêta. Pas de construction avant que le modèle produit soit relu.
+
+**Reste à faire**
+
+- Cinq questions de suivi (fin de `docs/DECISIONS_PRODUIT.md`), puis modèle produit détaillé à relire avec Pierre. Mettre à jour `AGENTS.md` (tu partout) et `docs/CONTEXTE.md` une fois le modèle validé.
+
+## 2026-11-06 — Claude (relecture du questionnaire)
+
+**Fait**
+
+- Relecture de `docs/IDEATION_PARTAGEE.md` et `docs/QUESTIONNAIRE_PRODUIT.md` face à `CONTEXTE.md`, `ETAT_DES_LIEUX.md` et au code. Ajout dans le questionnaire de neuf points à clarifier (changement de cap budget → trésorerie, modèle de données à étendre, conflit avec la règle des objectifs, rappels sans notifications, données des proches, usage mobile, tu/vous) et passage à 13 questions : fusion des questions recoupées, ajout de « ce que devient la V1 », « trois fonctions de la bêta », canal des rappels, ordre de travail et ton.
+
+**Décisions**
+
+- Aucune : les points relevés attendent les réponses de Pierre.
+
+**Reste à faire**
+
+- Réponses de Pierre au questionnaire, puis modèle produit et périmètre de bêta rédigés avec Codex.
+
+## 2026-11-06 — Codex
+
+**Fait**
+
+- Synthèse détaillée de l'idéation avec Pierre (`docs/IDEATION_PARTAGEE.md`) et proposition d'un questionnaire de cadrage pour Pierre et Claude (`docs/QUESTIONNAIRE_PRODUIT.md`) : [PR #2](https://github.com/Piter00/Finapp/pull/2). Les décisions, pistes et questions ouvertes sont séparées.
+- Vérification : la [PR #1](https://github.com/Piter00/Finapp/pull/1) a été fusionnée le 6 novembre 2026. L'entrée précédente qui la dit « en relecture » est dépassée.
+
+**Décisions**
+
+- Le questionnaire est une proposition à relire avec Claude ; les réponses de Pierre préciseront le périmètre de la bêta. L'agencement des écrans sera jugé sur un prototype utilisé.
+
+**Reste à faire**
+
+- Relecture du questionnaire par Claude et réponses de Pierre ; définition du plan de bêta.
+
 ## 2026-11-06 — Claude
 
 **Fait**

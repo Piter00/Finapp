@@ -18,7 +18,7 @@ Ambition : un espace clair, rassurant et agréable qui aide chacun à prendre de
 
 **Hors périmètre V1** : connexion bancaire, Mobile Money, paiements, trading, cryptomonnaies.
 
-La réflexion produit (public cible, promesse, bêta) est en cours ; ses conclusions seront consignées dans `docs/JOURNAL.md` puis reportées ici.
+**Nouveau cap validé le 7 novembre 2026** : FinApp devient une app de clarté financière pour la vie perso et les activités (rooms, lieux d'argent suivis à la main, dettes et créances, échéances, prévisionnel, patrimoine financier, rapports), avec l'éducation financière au cœur. Promesse : « Je sais où est mon argent, je connais mon objectif et j'ai un plan pour y arriver. » La description ci-dessus est celle de la V1 actuelle ; la cible est décrite dans `docs/MODELE_PRODUIT.md`, les décisions dans `docs/DECISIONS_PRODUIT.md`. Mobile Money : suivi manuel des soldes autorisé, pas de connexion automatique.
 
 ## Design
 
