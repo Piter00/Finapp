@@ -72,6 +72,27 @@ export default function FinApp() {
       </div>
     );
 
+  if (app.user && !app.demo && !data)
+    return (
+      <div className="auth-page">
+        {app.loadError ? (
+          <div className="auth-card">
+            <h2>On n’a pas pu charger ta maison</h2>
+            <p className="muted">{app.loadError}</p>
+            <button className="primary full big" onClick={app.reload}>
+              Réessayer
+            </button>
+            <button className="ghost full" onClick={app.signout}>
+              Me déconnecter
+            </button>
+          </div>
+        ) : (
+          <div className="loading">FinApp prépare ta maison…</div>
+        )}
+        <Toast message={notice} />
+      </div>
+    );
+
   if (!data || !ledger)
     return (
       <div className="auth-page">

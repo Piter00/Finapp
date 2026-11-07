@@ -17,13 +17,15 @@ const PAGE = 1000;
 /** Lit toutes les lignes d'une table, par pages de 1 000 (limite de Supabase). */
 async function fetchAll(table: string, userId: string) {
   const client = supabase!;
+  // `profiles` (table V1) n'a pas de colonne `id` : sa clé est `user_id`.
+  const key = table === 'profiles' ? 'user_id' : 'id';
   const rows: Record<string, unknown>[] = [];
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await client
       .from(table)
       .select('*')
       .eq('user_id', userId)
-      .order('id')
+      .order(key)
       .range(from, from + PAGE - 1);
     if (error) throw error;
     rows.push(...(data || []));
@@ -57,6 +59,7 @@ export function useFinApp() {
   const [data, setData] = useState<Data | null>(null);
   const [notice, setNotice] = useState('');
   const [recovery, setRecovery] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -78,6 +81,7 @@ export function useFinApp() {
   const load = useCallback(
     async (u: User) => {
       if (!supabase) return;
+      setLoadError('');
       try {
         const [profiles, floors, rooms, places, checks, feeRules, people, movements, entries] = await Promise.all(
           [
@@ -111,10 +115,10 @@ export function useFinApp() {
         setData(next);
         void signImages([...next.rooms, ...next.floors, ...next.places].map((x) => x.image_path || ''));
       } catch (e) {
-        flash(`Chargement impossible : ${frenchError(e)}`);
+        setLoadError(frenchError(e));
       }
     },
-    [flash, signImages],
+    [signImages],
   );
 
   useEffect(() => {
@@ -136,7 +140,10 @@ export function useFinApp() {
     supabase.auth.getUser().then(({ data: { user } }) => {
       setUser(user);
       if (user) {
+        // Un compte connecté ne doit jamais afficher les données de la démo.
         setDemo(false);
+        setData(null);
+        localStorage.removeItem(DEMO_STORAGE_KEY);
         load(user);
       }
       setAuthReady(true);
@@ -149,6 +156,8 @@ export function useFinApp() {
       setUser(u);
       if (u && (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY')) {
         setDemo(false);
+        // Si la démo était ouverte, ses données disparaissent avant le chargement du compte.
+        if (localStorage.getItem(DEMO_STORAGE_KEY)) setData(null);
         localStorage.removeItem(DEMO_STORAGE_KEY);
         setTimeout(() => load(u), 0);
       } else if (!u && !localStorage.getItem(DEMO_STORAGE_KEY)) setData(null);
@@ -276,6 +285,11 @@ export function useFinApp() {
 
   const resetDemo = () => setData(createDemoData());
 
+  /** Relance le chargement des données du compte après un échec. */
+  const reload = () => {
+    if (user) void load(user);
+  };
+
   const signout = async () => {
     if (demo) {
       localStorage.removeItem(DEMO_STORAGE_KEY);
@@ -285,6 +299,7 @@ export function useFinApp() {
       await supabase?.auth.signOut();
       setUser(null);
       setData(null);
+      setLoadError('');
     }
   };
 
@@ -295,6 +310,8 @@ export function useFinApp() {
     data,
     notice,
     recovery,
+    loadError,
+    reload,
     flash,
     saveMovements,
     insertRow,

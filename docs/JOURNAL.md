@@ -4,6 +4,19 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-07 — Claude (correctif : chargement d'un vrai compte)
+
+**Fait**
+
+- Premier vrai compte de Pierre (sur téléphone) : « Chargement impossible : column profiles.id does not exist ». La lecture paginée triait toutes les tables par `id`, que la table V1 `profiles` n'a pas (sa clé est `user_id`). Reproduit sur l'API de production, corrigé et vérifié sur la même requête.
+- Un compte connecté n'affiche plus jamais les données de la démo restées dans le navigateur (elles s'affichaient derrière l'erreur). Pendant le chargement, écran d'attente ; en cas d'échec, message avec « Réessayer » et « Me déconnecter » au lieu de l'écran de connexion.
+- Domaine `finapp.ascendiahub.com` branché sur Vercel (CNAME chez Hostinger) ; Supabase Auth pointe dessus.
+
+**Reste à faire**
+
+- Pierre : se connecter avec son mot de passe après déploiement. Le lien de confirmation « expiré » vient probablement d'un lien déjà utilisé ou d'un e-mail plus ancien : le compte était bien connecté au moment de l'erreur. Pas vérifié dans les journaux Auth.
+- Tester le reste du parcours (premiers pas, opérations, images, deux comptes isolés).
+
 ## 2026-11-07 — Claude (migration du lot 1 en production)
 
 **Fait**
