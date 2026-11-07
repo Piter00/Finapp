@@ -16,12 +16,12 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 **Décisions**
 
 - Pierre choisit la direction A « La maison » (7 novembre 2026).
+- Pierre valide `docs/LOT1_FONDATIONS.md` et ses six points (7 novembre 2026). Il précise qu'on peut se souvenir d'une sortie absente des suggestions : « J'ai retrouvé autre chose » ajouté.
 
 **Reste à faire**
 
 - Ajout, à la demande de Pierre, du cas des sorties oubliées : écran « Ranger un écart » (suggestions d'habitudes et de frais, puis « dépense non identifiée » suivie dans les rapports), section 1.9.
 - Frais de transfert oubliés : règles de frais par lieu, frais calculés d'office, saisie du total débité, conseils sur les frais dans les analyses (section 1.7, table `place_fee_rules`).
-- Relecture de `docs/LOT1_FONDATIONS.md` par Pierre, en particulier les points de la section 3.
 - Tester le rendu sur un vrai Android avant de figer.
 - Ensuite : migration SQL et code du lot 1.
 

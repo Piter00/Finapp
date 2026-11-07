@@ -1,6 +1,6 @@
 # Lot 1 — fondations : écrans et structure des données
 
-**État :** proposition de Claude du 7 novembre 2026, à relire par Pierre avant tout code. S'appuie sur `docs/MODELE_PRODUIT.md` (validé) et la direction visuelle A « La maison » (choisie par Pierre le 7 novembre 2026, voir `docs/design/DIRECTIONS_VISUELLES.md`).
+**État :** proposé par Claude et **validé par Pierre le 7 novembre 2026** (« on peut avancer »), avec ses ajouts : sorties oubliées, frais demandés à chaque transfert. S'appuie sur `docs/MODELE_PRODUIT.md` (validé) et la direction visuelle A « La maison » (choisie par Pierre le 7 novembre 2026, voir `docs/design/DIRECTIONS_VISUELLES.md`).
 
 Maquettes cliquables de tous les écrans ci-dessous : https://claude.ai/artifact/5u3m13qPYu7qi94mBSXEgX (lien privé).
 
@@ -81,7 +81,7 @@ Deux onglets :
 
 Cas fréquent soulevé par Pierre : le solde de l'appli (Orange Money par exemple) ne correspond pas à l'app, et on ne se souvient plus de toutes les sorties. Depuis « Vérifier un solde » ou « À clarifier » :
 
-1. **Se souvenir.** L'écran rappelle la période (« du 29 oct. à aujourd'hui ») et propose, d'un toucher, les sorties habituelles de ce lieu (catégories et montants les plus fréquents sur les 60 derniers jours : crédit téléphone, taxi, repas…), ainsi que les **frais** si des retraits ou transferts ont été notés sans frais sur ce lieu. Chaque suggestion cochée devient une vraie opération. Le reste à retrouver se met à jour en direct.
+1. **Se souvenir.** L'écran rappelle la période (« du 29 oct. à aujourd'hui ») et propose, d'un toucher, les sorties habituelles de ce lieu (catégories et montants les plus fréquents sur les 60 derniers jours : crédit téléphone, taxi, repas…), ainsi que les **frais** si des retraits ou transferts ont été notés sans frais sur ce lieu. Chaque suggestion cochée devient une vraie opération. Si on se souvient d'une sortie **qui n'est pas dans la liste**, « J'ai retrouvé autre chose » permet de la noter (libellé, montant, estimé si on n'est pas sûr). Le reste à retrouver se met à jour en direct. Rien n'oblige à tout retrouver : le reste suit l'étape 3.
 2. **Regarder la source.** Rappel d'ouvrir l'historique de l'appli du lieu (Wave, Orange Money…), la source la plus sûre.
 3. **Ranger le reste.** Ce qui n'est pas retrouvé devient une **dépense non identifiée** (ou une **entrée non identifiée** si l'écart est positif), dans la room choisie (Perso par défaut). Le libre redevient juste, sans inventer de catégorie. On peut aussi laisser l'écart à clarifier.
 4. **Apprendre sans jugement.** Les rapports et analyses (lot 7) montrent le total non identifié et le total des frais du mois, par lieu, avec leur évolution, chacun accompagné d'un conseil concret (« Tu as payé 4 200 F de frais OM ce mois-ci : regrouper tes retraits en économiserait une partie », « Vérifie ton OM chaque dimanche »). S'il augmente, l'assistant propose une astuce courte (vérifier ce lieu chaque semaine, utiliser le rappel de 20 h) et une leçon. Un lieu qui a souvent des écarts reçoit un rappel de vérification plus fréquent (lot 4).
@@ -142,7 +142,7 @@ Dans la même migration, pour chaque utilisateur :
 
 Les tables V1 sont gardées en lecture seule jusqu'à ce que Pierre ait vérifié ses chiffres, puis supprimées dans une migration ultérieure.
 
-## 3. Points à valider par Pierre
+## 3. Points validés par Pierre le 7 novembre 2026
 
 1. Les écritures (`entries`) séparées des mouvements : c'est ce qui permet d'avoir plusieurs rooms sur un même Wave sans double saisie.
 2. Un écart de vérification n'est pas une opération : il reste visible dans « à clarifier » jusqu'à ce que tu le ranges.
