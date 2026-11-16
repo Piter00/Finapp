@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { hasStoredSession, supabase } from '@/lib/supabase';
+import { authErrorFromUrl, forgetLocalSession, hasStoredSession, supabase } from '@/lib/supabase';
+import { clearAuthErrorFromUrl } from '@/lib/authStorage';
 import { readStorage, removeStorage, writeStorage } from '@/lib/storage';
 import { DEMO_STORAGE_KEY } from '@/lib/constants';
 import { createDemoData, splitInputs } from '@/lib/demo';
@@ -164,6 +165,11 @@ export function useFinApp() {
       setAuthReady(true);
       return;
     }
+    // Lien d'e-mail expiré ou déjà utilisé : on le dit, sans déconnecter.
+    if (authErrorFromUrl) {
+      clearAuthErrorFromUrl();
+      flash('Ce lien ne marche plus. Connecte-toi ou demande un nouveau lien.');
+    }
     // La session est lue dans le navigateur (événement INITIAL_SESSION), sans appel réseau
     // préalable : une connexion lente ou coupée au moment d'actualiser ne déconnecte plus.
     // Réseau coupé avec une session à renouveler : Supabase peut attendre longtemps. Passé
@@ -204,7 +210,7 @@ export function useFinApp() {
       clearTimeout(fallback);
       subscription.unsubscribe();
     };
-  }, [load]);
+  }, [load, flash]);
 
   useEffect(() => {
     if (demo && data) writeStorage(DEMO_STORAGE_KEY, JSON.stringify(data));
@@ -387,7 +393,13 @@ export function useFinApp() {
       setDemo(false);
       setData(null);
     } else {
-      await supabase?.auth.signOut();
+      try {
+        const { error } = (await supabase?.auth.signOut()) ?? {};
+        if (error) throw error;
+      } catch {
+        // Réseau coupé : on efface au moins la session de cet appareil (localStorage et cookies).
+        forgetLocalSession();
+      }
       setOffline(false);
       setUser(null);
       setData(null);

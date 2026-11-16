@@ -10,9 +10,13 @@ export const metadata: Metadata = {
   applicationName: 'FinApp',
   // Ajout à l'écran d'accueil de l'iPhone : vraie app plein écran, avec son icône.
   appleWebApp: { capable: true, title: 'FinApp', statusBarStyle: 'default' },
+  // `?v=2` : force l'iPhone à reprendre l'icône de la maison au lieu d'une ancienne copie.
   icons: {
-    icon: [{ url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
-    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180' }],
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/icons/icon-192.png?v=2', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png?v=2', sizes: '180x180', type: 'image/png' }],
   },
 };
 
