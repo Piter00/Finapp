@@ -4,6 +4,32 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-16 — Claude (déconnexion dans Safari, icône maison)
+
+**Constat**
+
+- Pierre : dans l'app d'écran d'accueil, la session tient. Dans Safari sur iPhone, chaque actualisation ramène à l'écran de connexion. L'icône de l'écran d'accueil montre un « F » au lieu de la maison.
+- Journaux Supabase : trois connexions par mot de passe depuis l'iPhone en trois minutes (14:50, 14:51, 14:53), sans aucun appel de renouvellement ni erreur entre elles. La session disparaît donc dans le navigateur lui-même, sans passer par le réseau.
+- Deux causes possibles, non départagées faute d'iPhone pour tester : (1) Safari ne retrouve plus la session dans le localStorage ; (2) l'onglet Safari a gardé dans son adresse l'erreur d'un lien d'e-mail expiré (`#error=…&error_description=…`) : supabase-js efface alors la session à chaque chargement (`_initialize` → `_removeSession`), et Next.js remet ce fragment dans l'adresse au démarrage.
+- Les icônes servies en prod sont bien la maison (vérifié) : le « F » est la lettre que l'iPhone dessine quand il n'a pas pu récupérer l'icône au moment de l'ajout.
+
+**Fait** (PR « Garder la session dans Safari et l'icône maison »)
+
+- `src/lib/authStorage.ts` : la session Supabase est écrite dans le localStorage **et** dans des cookies du site (découpés en morceaux de 3,5 Ko, 400 jours, `SameSite=Lax`, `Secure`). À la lecture, si le localStorage est vide, la copie des cookies est reprise.
+- Adresse avec une erreur de lien : Supabase ne lit pas l'adresse pour ce chargement (`detectSessionInUrl` désactivé), le hook retire l'erreur de l'adresse et affiche « Ce lien ne marche plus ».
+- Déconnexion hors ligne : si l'appel réseau échoue, la session de l'appareil (localStorage et cookies) est quand même effacée.
+- Icônes : `/apple-touch-icon.png`, `/apple-touch-icon-precomposed.png` et `/favicon.ico` à la racine, et `?v=2` sur les icônes déclarées pour que l'iPhone ne reprenne pas une ancienne copie.
+- Testé : adaptateur (découpage, reprise depuis les cookies, effacement), et dans Chromium avec un faux serveur Supabase : session présente seulement en cookie + adresse avec une erreur → l'app reste connectée, l'adresse est nettoyée ; déconnexion hors ligne puis actualisation → écran de connexion. Démo à 400 px sans erreur.
+
+**Non vérifié**
+
+- Sur un vrai iPhone dans Safari. À tester par Pierre : se connecter dans Safari, actualiser deux fois.
+
+**Reste à faire**
+
+- Pierre : supprimer l'icône FinApp de l'écran d'accueil, puis la rajouter depuis Safari sur `finapp.ascendiahub.com` une fois la page complètement chargée.
+- Si Safari déconnecte encore : vérifier si c'est une navigation privée, et le réglage « Bloquer tous les cookies ».
+
 ## 2026-11-16 — Claude (check-in front-end du lot 1)
 
 **Fait**
