@@ -138,8 +138,8 @@ export function useFinApp() {
     if (saved) {
       try {
         // Le localStorage n'existe qu'après l'hydratation : on restaure la démo au montage.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         // Une démo enregistrée avant les objectifs et échéances n'a pas ces listes.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setData({ objectives: [], schedules: [], ...JSON.parse(saved) });
         setDemo(true);
       } catch {
