@@ -1,9 +1,11 @@
 'use client';
 
-import { AlertCircle, CalendarDays, CheckCircle2, ChevronRight, Plus, Target } from 'lucide-react';
-import { greeting, money, relativeDay, tint } from '@/lib/format';
+import { AlertCircle, CalendarDays, CheckCircle2, ChevronRight, HandCoins, Plus, Target } from 'lucide-react';
+import { debtTotals } from '@/lib/debts';
+import { greeting, money, percent, relativeDay, tint } from '@/lib/format';
 import { activeObjectives, activeSchedules, daysUntil, dueLabel } from '@/lib/schedules';
 import { floorSummary } from '@/lib/treasury';
+import { DebtProgress } from './Debts';
 import { objectiveDetails } from './Objectives';
 import { Avatar } from '../ui';
 import type { ViewProps } from './types';
@@ -23,6 +25,9 @@ export function Home({ app, data, ledger, go }: ViewProps) {
   const unknown = ledger.places.filter((p) => p.balance === null).length;
   const objectives = activeObjectives(data.objectives);
   const main = objectives[0];
+  const debts = debtTotals(data, 'owe');
+  // L'objectif « Sortir de mes dettes » suit le reste réel des dettes notées.
+  const debtGoal = main?.kind === 'debts' && debts.total > 0;
   const soon = activeSchedules(data.schedules).filter((s) => daysUntil(s.next_due) <= 7);
 
   return (
@@ -86,7 +91,22 @@ export function Home({ app, data, ledger, go }: ViewProps) {
         )}
       </section>
 
-      {main ? (
+      {debtGoal ? (
+        <button className="card objective-card" onClick={() => go({ name: 'debts' })}>
+          <span className="banner-icon green">
+            <Target size={18} aria-hidden="true" />
+          </span>
+          <span className="grow">
+            <span className="label">Ton objectif principal</span>
+            <strong>{main.name}</strong>
+            <small className="muted">
+              Reste {money(debts.left)} · {percent(debts.paid, debts.total)} % remboursé
+            </small>
+            <DebtProgress paid={debts.paid} total={debts.total} />
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+      ) : main ? (
         <button className="card objective-card" onClick={() => go({ name: 'objectives' })}>
           <span className="banner-icon green">
             <Target size={18} aria-hidden="true" />
@@ -109,6 +129,20 @@ export function Home({ app, data, ledger, go }: ViewProps) {
             Choisir mon objectif
           </button>
         </section>
+      )}
+
+      {!debtGoal && debts.left > 0 && (
+        <button className="card objective-card" onClick={() => go({ name: 'debts' })}>
+          <span className="banner-icon">
+            <HandCoins size={18} aria-hidden="true" />
+          </span>
+          <span className="grow">
+            <span className="label">Tes dettes</span>
+            <strong>Reste {money(debts.left)}</strong>
+            <DebtProgress paid={debts.paid} total={debts.total} />
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
       )}
 
       {soon.length > 0 && (

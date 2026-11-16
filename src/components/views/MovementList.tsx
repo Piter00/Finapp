@@ -12,6 +12,7 @@ export const kindLabels: Record<Movement['kind'], string> = {
   room_loan: 'Prêt entre rooms',
   room_repayment: 'Remboursement entre rooms',
   opening: 'Solde de départ',
+  debt: 'Dette',
 };
 
 /** Titre lisible d'une opération : note, catégorie, sinon « Sortie de 12 000 F ». */

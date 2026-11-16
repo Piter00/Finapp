@@ -20,7 +20,9 @@ export type Screen =
   | { name: 'profile' }
   | { name: 'objectives' }
   | { name: 'objective'; editId?: string }
-  | { name: 'schedule'; editId?: string; roomId?: string };
+  | { name: 'schedule'; editId?: string; roomId?: string }
+  | { name: 'debts'; direction?: 'owe' | 'owed' }
+  | { name: 'debt'; editId?: string; direction?: 'owe' | 'owed' };
 
 /** Écrans principaux, avec la barre du bas. */
 export const tabScreens: Screen['name'][] = [
@@ -33,6 +35,7 @@ export const tabScreens: Screen['name'][] = [
   'clarify',
   'profile',
   'objectives',
+  'debts',
 ];
 
 export type ViewProps = {

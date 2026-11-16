@@ -447,9 +447,21 @@ small {
   color: var(--ink);
   width: 100%;
 }
-.field input:focus {
+.field input:focus,
+.field textarea:focus {
   border-color: var(--green);
   outline: 0;
+}
+.field textarea {
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: #fff;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  width: 100%;
+  resize: vertical;
 }
 .amount-input {
   position: relative;

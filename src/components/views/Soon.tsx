@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { CalendarDays, Pencil, Plus } from 'lucide-react';
+import { CalendarDays, ChevronRight, HandCoins, Pencil, Plus } from 'lucide-react';
+import { debtMovement, debtStates, debtTotals } from '@/lib/debts';
 import { money } from '@/lib/format';
 import { blankMovement, operation } from '@/lib/movements';
 import {
@@ -25,7 +26,14 @@ export function advance(s: Schedule) {
 }
 
 /** Confirmer une échéance : crée l'opération (montant et lieu modifiables) et passe à la suivante. */
-function PayPanel({ app, ledger, run, schedule, onDone }: ViewProps & { schedule: Schedule; onDone: () => void }) {
+function PayPanel({
+  app,
+  data,
+  ledger,
+  run,
+  schedule,
+  onDone,
+}: ViewProps & { schedule: Schedule; onDone: () => void }) {
   const [amount, setAmount] = useState(String(schedule.amount));
   const [placeId, setPlaceId] = useState<string | null>(
     schedule.place_id && ledger.places.some((p) => p.place.id === schedule.place_id) ? schedule.place_id : null,
@@ -38,7 +46,15 @@ function PayPanel({ app, ledger, run, schedule, onDone }: ViewProps & { schedule
     const ok = await run(
       async () => {
         const value = Number(amount) || 0;
-        if (value > 0) {
+        // Échéance liée à une dette : l'argent rembourse la dette (soldée s'il ne reste rien).
+        const state = schedule.debt_id ? debtStates(data).get(schedule.debt_id) : undefined;
+        if (value > 0 && state) {
+          await app.saveMovements([
+            debtMovement({ debt: state.debt, amount: value, placeId, roomId: schedule.room_id, note: schedule.name }),
+          ]);
+          if (value >= state.left && !state.debt.settled_at)
+            await app.updateRow('debts', state.debt.id, { settled_at: new Date().toISOString() });
+        } else if (value > 0) {
           const base = blankMovement(out ? 'expense' : 'income', {
             category: schedule.category,
             note: schedule.name,
@@ -107,6 +123,7 @@ export function Soon(props: ViewProps & { roomId?: string }) {
   const endOfMonth = localDay(new Date(now.getFullYear(), now.getMonth() + 1, 0));
   const month = plannedUntil(list, endOfMonth);
   const filterName = roomFilter ? ledger.roomById.get(roomFilter)?.name : null;
+  const debts = debtTotals(data, 'owe');
 
   return (
     <div className="stack">
@@ -144,6 +161,21 @@ export function Soon(props: ViewProps & { roomId?: string }) {
           </div>
         </section>
       )}
+
+      <button className="card objective-card" onClick={() => go({ name: 'debts' })}>
+        <span className="banner-icon">
+          <HandCoins size={18} aria-hidden="true" />
+        </span>
+        <span className="grow">
+          <strong>Dettes et créances</strong>
+          <small className="muted">
+            {debts.left > 0
+              ? `Il te reste ${money(debts.left)} à rembourser`
+              : 'Note ce que tu dois et ce qu’on te doit'}
+          </small>
+        </span>
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>
 
       {list.map((s) => {
         const days = daysUntil(s.next_due);
