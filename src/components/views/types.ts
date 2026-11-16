@@ -14,7 +14,7 @@ export type Screen =
   | { name: 'verify'; placeId: string }
   | { name: 'gap'; placeId: string }
   | { name: 'newRoom'; floorId?: string; editId?: string }
-  | { name: 'newPlace' }
+  | { name: 'newPlace'; editId?: string }
   | { name: 'learn' }
   | { name: 'soon' }
   | { name: 'profile' };

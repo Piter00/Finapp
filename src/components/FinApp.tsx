@@ -154,7 +154,7 @@ export default function FinApp() {
         {screen.name === 'verify' && <VerifyBalance {...props} placeId={screen.placeId} />}
         {screen.name === 'gap' && <SortGap {...props} placeId={screen.placeId} />}
         {screen.name === 'newRoom' && <NewRoom {...props} floorId={screen.floorId} editId={screen.editId} />}
-        {screen.name === 'newPlace' && <NewPlace {...props} />}
+        {screen.name === 'newPlace' && <NewPlace {...props} editId={screen.editId} />}
         {screen.name === 'learn' && <Learn />}
         {screen.name === 'soon' && <Soon />}
         {screen.name === 'profile' && <Profile {...props} />}

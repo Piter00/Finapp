@@ -1,6 +1,7 @@
 import { blankMovement, opening, placeTransfer, roomTransfer } from './movements';
 import { uid } from './format';
-import type { BalanceCheck, Data, Entry, Floor, MovementInput, Place, Room } from './types';
+import { localDay } from './schedules';
+import type { BalanceCheck, Data, Entry, Floor, MovementInput, Place, Room, Schedule } from './types';
 
 const DAY = 86_400_000;
 const ago = (days: number, hours = 0) => new Date(Date.now() - days * DAY - hours * 3_600_000).toISOString();
@@ -134,6 +135,36 @@ export function createDemoData(): Data {
   items.push(...roomTransfer({ kind: 'room_loan', from: kora.id, to: lino.id, placeId: banque.id, amount: 15_000 }));
 
   const { movements, entries } = splitInputs(items);
+  // Prochaine date d'une échéance mensuelle tombant le jour `day`.
+  const schedule = (
+    name: string,
+    direction: Schedule['direction'],
+    amount: number,
+    frequency: Schedule['frequency'],
+    day: number,
+    roomId: string,
+    placeId: string,
+    category: string,
+  ): Schedule => {
+    const now = new Date();
+    const d = new Date(now.getFullYear(), now.getMonth(), day, 12);
+    if (d < new Date(now.getFullYear(), now.getMonth(), now.getDate())) d.setMonth(d.getMonth() + 1);
+    return {
+      id: uid(),
+      direction,
+      name,
+      amount,
+      amount_estimated: false,
+      category,
+      room_id: roomId,
+      place_id: placeId,
+      frequency,
+      anchor_day: day,
+      next_due: localDay(d),
+      ends_on: null,
+      archived_at: null,
+    };
+  };
   const data: Data = {
     profile: { full_name: 'Awa', currency: 'XOF', onboarding_complete: true },
     floors: [floor],
@@ -156,6 +187,35 @@ export function createDemoData(): Data {
     people: [],
     movements,
     entries,
+    objectives: [
+      {
+        id: uid(),
+        kind: 'project',
+        name: 'Une moto pour les livraisons',
+        room_id: perso.id,
+        target_amount: 650_000,
+        target_date: localDay(new Date(Date.now() + 200 * 86_400_000)),
+        position: 0,
+        achieved_at: null,
+        archived_at: null,
+      },
+      {
+        id: uid(),
+        kind: 'safety',
+        name: 'Épargne de sécurité',
+        room_id: perso.id,
+        target_amount: 300_000,
+        target_date: null,
+        position: 1,
+        achieved_at: null,
+        archived_at: null,
+      },
+    ],
+    schedules: [
+      schedule('Loyer', 'out', 75_000, 'monthly', 5, perso.id, wave.id, 'Logement'),
+      schedule('Canal+', 'out', 10_000, 'monthly', 12, perso.id, om.id, 'Abonnements'),
+      schedule('Versement de l’Agence', 'in', 100_000, 'monthly', 28, perso.id, banque.id, 'Salaire'),
+    ],
   };
 
   // Vérifications récentes : Wave vérifié hier (une entrée oubliée de 15 500 F), Banque lundi, carte ce matin.

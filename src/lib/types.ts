@@ -5,6 +5,8 @@ export type Profile = {
   full_name: string;
   currency: string;
   onboarding_complete: boolean;
+  /** Photo de profil (chemin dans le bucket privé, ou URL data en démo). */
+  avatar_path?: string | null;
 };
 
 export type Floor = {
@@ -99,6 +101,40 @@ export type Entry = {
   amount: number;
 };
 
+export type ObjectiveKind = 'debts' | 'project' | 'safety' | 'business' | 'clarity' | 'other';
+/** Objectif : plusieurs à la fois, ordonnés par priorité (position 0 = objectif principal). */
+export type Objective = {
+  id: string;
+  kind: ObjectiveKind;
+  name: string;
+  room_id: string | null;
+  target_amount: number | null;
+  target_date: string | null;
+  position: number;
+  achieved_at: string | null;
+  archived_at: string | null;
+};
+
+export type Frequency = 'once' | 'daily' | 'weekly' | 'monthly' | 'yearly';
+/** Échéance : abonnement, facture, entrée attendue… ponctuelle ou récurrente. */
+export type Schedule = {
+  id: string;
+  direction: 'out' | 'in';
+  name: string;
+  amount: number;
+  amount_estimated: boolean;
+  category: string | null;
+  room_id: string | null;
+  place_id: string | null;
+  frequency: Frequency;
+  /** Jour de référence de la récurrence mensuelle ou annuelle (1 à 31). */
+  anchor_day: number | null;
+  /** Prochaine date, au format AAAA-MM-JJ. */
+  next_due: string;
+  ends_on: string | null;
+  archived_at: string | null;
+};
+
 export type Data = {
   profile: Profile;
   floors: Floor[];
@@ -109,6 +145,8 @@ export type Data = {
   people: Person[];
   movements: Movement[];
   entries: Entry[];
+  objectives: Objective[];
+  schedules: Schedule[];
 };
 
 /** Une écriture à enregistrer (sans identifiant ni mouvement : ils sont ajoutés à l'enregistrement). */
@@ -117,7 +155,15 @@ export type EntryInput = { place_id: string | null; room_id: string | null; amou
 export type MovementInput = Movement & { entries: EntryInput[] };
 
 /** Tables simples (hors mouvements et écritures, qui passent par `save_movements`). */
-export type SimpleTable = 'floors' | 'rooms' | 'places' | 'balance_checks' | 'place_fee_rules' | 'people';
+export type SimpleTable =
+  | 'floors'
+  | 'rooms'
+  | 'places'
+  | 'balance_checks'
+  | 'place_fee_rules'
+  | 'people'
+  | 'objectives'
+  | 'schedules';
 
 /** Clé de `Data` correspondant à une table simple. */
 export const dataKey = {
@@ -127,4 +173,6 @@ export const dataKey = {
   balance_checks: 'checks',
   place_fee_rules: 'feeRules',
   people: 'people',
+  objectives: 'objectives',
+  schedules: 'schedules',
 } as const satisfies Record<SimpleTable, keyof Data>;

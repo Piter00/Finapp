@@ -1,7 +1,7 @@
 'use client';
 
-import { ChevronLeft, Delete } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ChevronLeft, Delete, ImagePlus, X } from 'lucide-react';
+import { useRef, type ReactNode } from 'react';
 import { monogram } from '@/lib/format';
 
 export function Brand() {
@@ -197,4 +197,44 @@ export function AmountInput({
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="empty">{children}</p>;
+}
+
+/** Bouton d'import d'image (photo ou logo), avec « Retirer » quand une image est choisie. */
+export function ImagePicker({
+  hasImage,
+  busy,
+  onPick,
+  onClear,
+  label = 'Photo ou logo',
+}: {
+  hasImage: boolean;
+  busy?: boolean;
+  onPick: (file: File) => void;
+  onClear: () => void;
+  label?: string;
+}) {
+  const file = useRef<HTMLInputElement>(null);
+  return (
+    <div className="row wrap">
+      <button type="button" className="outline small" onClick={() => file.current?.click()} disabled={busy}>
+        <ImagePlus size={18} aria-hidden="true" /> {hasImage ? 'Changer l’image' : label}
+      </button>
+      {hasImage && (
+        <button type="button" className="ghost small" onClick={onClear} disabled={busy}>
+          <X size={16} aria-hidden="true" /> Retirer
+        </button>
+      )}
+      <input
+        ref={file}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) onPick(f);
+        }}
+      />
+    </div>
+  );
 }

@@ -86,25 +86,29 @@ export function useFinApp() {
       if (!supabase) return;
       setLoadError('');
       try {
-        const [profiles, floors, rooms, places, checks, feeRules, people, movements, entries] = await Promise.all(
-          [
-            'profiles',
-            'floors',
-            'rooms',
-            'places',
-            'balance_checks',
-            'place_fee_rules',
-            'people',
-            'movements',
-            'entries',
-          ].map((t) => fetchAll(t, u.id)),
-        );
+        const [profiles, floors, rooms, places, checks, feeRules, people, movements, entries, objectives, schedules] =
+          await Promise.all(
+            [
+              'profiles',
+              'floors',
+              'rooms',
+              'places',
+              'balance_checks',
+              'place_fee_rules',
+              'people',
+              'movements',
+              'entries',
+              'objectives',
+              'schedules',
+            ].map((t) => fetchAll(t, u.id)),
+          );
         const p = profiles[0] as Profile | undefined;
         const next = {
           profile: {
             full_name: p?.full_name || u.user_metadata?.full_name || '',
             currency: 'XOF',
             onboarding_complete: !!p?.onboarding_complete,
+            avatar_path: p?.avatar_path || null,
           },
           floors,
           rooms,
@@ -114,9 +118,14 @@ export function useFinApp() {
           people,
           movements,
           entries,
+          objectives,
+          schedules,
         } as unknown as Data;
         setData(next);
-        void signImages([...next.rooms, ...next.floors, ...next.places].map((x) => x.image_path || ''));
+        void signImages([
+          ...[...next.rooms, ...next.floors, ...next.places].map((x) => x.image_path || ''),
+          next.profile.avatar_path || '',
+        ]);
       } catch (e) {
         setLoadError(frenchError(e));
       }
@@ -130,7 +139,8 @@ export function useFinApp() {
       try {
         // Le localStorage n'existe qu'après l'hydratation : on restaure la démo au montage.
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setData(JSON.parse(saved));
+        // Une démo enregistrée avant les objectifs et échéances n'a pas ces listes.
+        setData({ objectives: [], schedules: [], ...JSON.parse(saved) });
         setDemo(true);
       } catch {
         removeStorage(DEMO_STORAGE_KEY);
@@ -227,6 +237,46 @@ export function useFinApp() {
         ? {
             ...current,
             [key]: (current[key] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...patch } : x)),
+          }
+        : current,
+    );
+  };
+
+  /** Supprime une ligne d'une table simple. */
+  const deleteRow = async (table: SimpleTable, id: string) => {
+    if (!demo) {
+      const { client, user } = requireUser();
+      const { error } = await client.from(table).delete().eq('id', id).eq('user_id', user.id);
+      if (error) throw Error(frenchError(error));
+    }
+    const key = dataKey[table];
+    setData((current) =>
+      current ? { ...current, [key]: (current[key] as { id: string }[]).filter((x) => x.id !== id) } : current,
+    );
+  };
+
+  /**
+   * Supprime complètement un lieu : ses opérations (transferts compris), ses soldes de référence
+   * et ses règles de frais. Pour garder l'historique, on archive le lieu à la place.
+   */
+  const deletePlace = async (placeId: string) => {
+    if (!data) return;
+    const gone = new Set(data.entries.filter((e) => e.place_id === placeId).map((e) => e.movement_id));
+    if (!demo) {
+      const { client } = requireUser();
+      const { error } = await client.rpc('delete_place', { p_place: placeId });
+      if (error) throw Error(frenchError(error));
+    }
+    setData((current) =>
+      current
+        ? {
+            ...current,
+            places: current.places.filter((p) => p.id !== placeId),
+            checks: current.checks.filter((c) => c.place_id !== placeId),
+            feeRules: current.feeRules.filter((r) => r.place_id !== placeId && r.to_place_id !== placeId),
+            movements: current.movements.filter((m) => !gone.has(m.id)),
+            entries: current.entries.filter((e) => !gone.has(e.movement_id)),
+            schedules: current.schedules.map((s) => (s.place_id === placeId ? { ...s, place_id: null } : s)),
           }
         : current,
     );
@@ -339,6 +389,8 @@ export function useFinApp() {
     saveMovements,
     insertRow,
     updateRow,
+    deleteRow,
+    deletePlace,
     saveProfile,
     uploadImage,
     imageSrc,

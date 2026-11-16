@@ -760,3 +760,27 @@ small {
   background: #fff;
   box-shadow: 0 1px 0 var(--line);
 }
+
+/* Confirmation d'une action définitive */
+.danger-card {
+  background: #fdecea;
+  color: #7a1f17;
+}
+.primary.danger-btn {
+  background: var(--danger);
+}
+.primary.danger-btn:not(:disabled):hover {
+  background: #8f2318;
+}
+.icon-btn.plain {
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  width: 36px;
+  height: 36px;
+}
+.archived-place {
+  width: 100%;
+  text-align: left;
+  opacity: 0.75;
+}

@@ -38,7 +38,11 @@ export type Ledger = {
   data: Data;
   movement: Map<string, Movement>;
   entriesOf: Map<string, Entry[]>;
+  /** Lieux en service (hors archivés). */
   places: PlaceState[];
+  /** Lieux archivés : hors listes et hors total, gardés pour l'historique. */
+  archivedPlaces: PlaceState[];
+  /** Tous les lieux, archivés compris. */
   placeById: Map<string, PlaceState>;
   rooms: Room[];
   roomById: Map<string, Room>;
@@ -89,8 +93,8 @@ export function buildLedger(data: Data, now = new Date()): Ledger {
     else checksByPlace.set(c.place_id, [c]);
   }
 
-  const places: PlaceState[] = data.places
-    .filter((p) => !p.archived_at)
+  // Les lieux archivés gardent leur état (pour l'historique) mais sortent des listes et du total.
+  const allPlaces: PlaceState[] = [...data.places]
     .sort((a, b) => a.position - b.position)
     .map((place) => {
       const checks = checksByPlace.get(place.id) || [];
@@ -125,7 +129,9 @@ export function buildLedger(data: Data, now = new Date()): Ledger {
           known.length === 1 && !data.movements.some((m) => m.kind === 'opening' && touches(entriesOf, m, place.id)),
       };
     });
-  const placeById = new Map(places.map((p) => [p.place.id, p]));
+  const places = allPlaces.filter((p) => !p.place.archived_at);
+  const archivedPlaces = allPlaces.filter((p) => p.place.archived_at);
+  const placeById = new Map(allPlaces.map((p) => [p.place.id, p]));
 
   const total = sum(places.map((p) => p.balance || 0));
   const positive = places.filter((p) => (p.balance || 0) > 0);
@@ -165,6 +171,7 @@ export function buildLedger(data: Data, now = new Date()): Ledger {
     movement,
     entriesOf,
     places,
+    archivedPlaces,
     placeById,
     rooms,
     roomById,

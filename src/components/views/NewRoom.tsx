@@ -1,11 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { ImagePlus, X } from 'lucide-react';
+import { useState } from 'react';
 import { palette } from '@/lib/constants';
 import { tint } from '@/lib/format';
 import type { Floor, Room } from '@/lib/types';
-import { Avatar, Chips, ScreenHeader } from '../ui';
+import { Avatar, Chips, ImagePicker, ScreenHeader } from '../ui';
 import type { ViewProps } from './types';
 
 /** Nouvelle room (ou modification) : nom, image ou couleur, floor facultatif, aperçu en direct. */
@@ -26,12 +25,10 @@ export function NewRoom({
   const [floor, setFloor] = useState<string | null>(editing ? editing.floor_id || 'none' : floorId || 'none');
   const [floorName, setFloorName] = useState('');
   const [busy, setBusy] = useState(false);
-  const file = useRef<HTMLInputElement>(null);
   const floors = data.floors.filter((f) => !f.archived_at);
   const personal = editing?.kind === 'personal';
 
-  const pickImage = async (f: File | undefined) => {
-    if (!f) return;
+  const pickImage = async (f: File) => {
     setBusy(true);
     await run(async () => setImage(await app.uploadImage(f)));
     setBusy(false);
@@ -112,17 +109,7 @@ export function NewRoom({
 
       <div className="field">
         <span>Image</span>
-        <div className="row wrap">
-          <button type="button" className="outline small" onClick={() => file.current?.click()} disabled={busy}>
-            <ImagePlus size={18} aria-hidden="true" /> {image ? 'Changer l’image' : 'Photo ou logo'}
-          </button>
-          {image && (
-            <button type="button" className="ghost small" onClick={() => setImage(null)}>
-              <X size={16} aria-hidden="true" /> Retirer
-            </button>
-          )}
-          <input ref={file} type="file" accept="image/*" hidden onChange={(e) => pickImage(e.target.files?.[0])} />
-        </div>
+        <ImagePicker hasImage={!!image} busy={busy} onPick={pickImage} onClear={() => setImage(null)} />
         <small className="muted">
           Réduite à moins de 100 Ko pour rester légère. Sans image : couleur et initiales.
         </small>
