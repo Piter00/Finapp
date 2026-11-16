@@ -4,6 +4,48 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-16 — Claude (module Dettes)
+
+Choix de Pierre : les dettes avant les rappels par notification. Commits ajoutés à la [PR #10](https://github.com/Piter00/Finapp/pull/10) (une seule branche autorisée pour la session).
+
+**Fait**
+
+- Écran « Dettes » (depuis l'objectif « Sortir de mes dettes », la Home et l'onglet Échéances) avec deux onglets : « Je dois » et « On me doit ». Total restant, part déjà remboursée, liste rangée par priorité (flèches), date à rendre, prochaine échéance liée.
+- Ajout et modification : à qui, pour quoi, montant (exact ou environ), date, room, note. Une dette ancienne se déclare sans toucher aux lieux ; pour un nouvel emprunt (ou un prêt qu'on vient de faire), une case enregistre aussi l'argent arrivé (ou parti) sur un lieu.
+- « Je rembourse » / « On m'a remboursé » : montant, lieu, room. L'opération (genre `debt`) baisse le solde du lieu et de la room, et le reste de la dette. La dette est soldée automatiquement quand il ne reste rien ; « Marquer comme soldée » et « Remettre en cours » à la main. Historique des remboursements sur l'écran de modification.
+- Échéances : une échéance peut être liée à une dette (« Rembourse une dette ») ; « C'est payé » rembourse alors la dette.
+- L'objectif « Sortir de mes dettes » affiche la vraie progression (reste et pourcentage remboursé) sur la Home et dans « Mes objectifs ».
+- Prêts entre rooms (room_loan / room_repayment) affichés à part, en lecture seule : ils ne comptent pas dans le total.
+- Migration `20261117090000_dettes.sql` : table `debts` (RLS), `movements.debt_id`, `schedules.debt_id`, genre de mouvement `debt`, `save_movements` accepte `debt_id`. Testée sur PostgreSQL 16 local (RLS, isolation entre deux comptes, lien refusé vers la dette d'un autre, suppression d'une dette qui garde ses remboursements).
+- Testé en démo à 400 px : remboursement partiel, réordonnancement, nouvel emprunt avec argent reçu, dette soldée, paiement d'une échéance liée, objectif dettes sur la Home.
+
+**Décisions**
+
+- Le reste d'une dette = montant de départ moins les remboursements liés. L'argent reçu au moment d'un emprunt ne change pas le reste.
+- Une créance n'est jamais comptée comme argent disponible.
+
+**Non vérifié**
+
+- Migration appliquée en production le 16/11 (accord de Pierre, SQL Editor) et vérifiée (RLS, 4 politiques, colonnes `debt_id`, genre `debt`, `save_movements`, données existantes intactes). Parcours pas encore testé avec le vrai compte de Pierre.
+
+**Reste à faire**
+
+- Fusionner la PR #10, puis tester avec le vrai compte.
+- Rappels d'échéances par notification (Web Push).
+- Plus tard : messages WhatsApp de rappel, dettes avec une personne de la liste `people`.
+
+## 2026-11-16 — Claude (échéances par room)
+
+**Fait**
+
+- Retour de Pierre : ses échéances d'AscendiaHub « apparaissent toutes dans Perso ». En base, elles sont bien rangées dans la bonne room (vérifié). Mais l'écran Échéances les mélangeait toutes, et la room AscendiaHub ne les montrait pas.
+- Chaque room a maintenant une carte « Échéances » (les prochaines, le total à payer d'ici la fin du mois, un + qui pré-remplit la room). L'écran Échéances a un filtre par room, et son total suit ce filtre.
+- Testé en démo à 400 px.
+
+**Reste à faire**
+
+- Module Dettes (lot 3) : Pierre demande où détailler ses dettes, l'objectif « Sortir de mes dettes » étant global. Ordre à décider avec lui : dettes ou rappels par notification d'abord.
+
 ## 2026-11-16 — Claude (retours du test mobile : lieux, objectifs, échéances, photo)
 
 Une seule branche et une seule PR pour les six retours ([PR #8](https://github.com/Piter00/Finapp/pull/8)), avec un commit par sujet (contrainte de la session : une seule branche autorisée).

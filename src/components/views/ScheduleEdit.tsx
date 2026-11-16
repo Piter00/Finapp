@@ -3,13 +3,22 @@
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { expenseCategories, incomeCategories } from '@/lib/constants';
+import { openDebts } from '@/lib/debts';
 import { frequencyLabels, localDay } from '@/lib/schedules';
 import type { Frequency, Schedule } from '@/lib/types';
 import { AmountInput, Chips, ScreenHeader, Segmented } from '../ui';
 import type { ViewProps } from './types';
 
 /** Nouvelle échéance ou modification : nom, montant, sortie ou entrée, fréquence, date, room et lieu. */
-export function ScheduleEdit({ app, data, ledger, back, run, editId }: ViewProps & { editId?: string }) {
+export function ScheduleEdit({
+  app,
+  data,
+  ledger,
+  back,
+  run,
+  editId,
+  roomId: forRoom,
+}: ViewProps & { editId?: string; roomId?: string }) {
   const editing = editId ? data.schedules.find((s) => s.id === editId) : undefined;
   const [direction, setDirection] = useState<Schedule['direction']>(editing?.direction || 'out');
   const [name, setName] = useState(editing?.name || '');
@@ -19,11 +28,18 @@ export function ScheduleEdit({ app, data, ledger, back, run, editId }: ViewProps
   const [due, setDue] = useState(editing?.next_due || localDay());
   const [endsOn, setEndsOn] = useState(editing?.ends_on || '');
   const [category, setCategory] = useState<string | null>(editing?.category || null);
-  const [roomId, setRoomId] = useState<string | null>(editing ? editing.room_id : ledger.personal?.id || null);
+  const [roomId, setRoomId] = useState<string | null>(
+    editing ? editing.room_id : forRoom || ledger.personal?.id || null,
+  );
   const [placeId, setPlaceId] = useState<string | null>(editing?.place_id || null);
+  const [debtId, setDebtId] = useState<string | null>(editing?.debt_id || null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const categories = direction === 'out' ? expenseCategories : incomeCategories;
+  // Dettes (à payer) ou créances (à recevoir) que cette échéance peut rembourser.
+  const debts = openDebts(data, direction === 'out' ? 'owe' : 'owed');
+  const linked = editing?.debt_id ? data.debts.find((d) => d.id === editing.debt_id) : undefined;
+  const debtOptions = linked && !debts.includes(linked) ? [...debts, linked] : debts;
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,6 +58,7 @@ export function ScheduleEdit({ app, data, ledger, back, run, editId }: ViewProps
       anchor_day: frequency === 'monthly' || frequency === 'yearly' ? Number(due.slice(8, 10)) : null,
       next_due: due,
       ends_on: frequency === 'once' ? null : endsOn || null,
+      debt_id: debtId,
     };
     const ok = editing
       ? await run(() => app.updateRow('schedules', editing.id, fields), 'Échéance enregistrée')
@@ -71,6 +88,7 @@ export function ScheduleEdit({ app, data, ledger, back, run, editId }: ViewProps
           onChange={(d) => {
             setDirection(d);
             setCategory(null);
+            setDebtId(null);
           }}
           options={[
             { value: 'out', label: 'À payer' },
@@ -87,6 +105,25 @@ export function ScheduleEdit({ app, data, ledger, back, run, editId }: ViewProps
             placeholder={direction === 'out' ? 'Loyer, Canal+, électricité, remboursement…' : 'Salaire, loyer perçu…'}
           />
         </label>
+        {debtOptions.length > 0 && (
+          <div className="field">
+            <span>
+              {direction === 'out' ? 'Rembourse une dette (facultatif)' : 'Remboursement d’une créance (facultatif)'}
+            </span>
+            <Chips
+              label="Dette"
+              value={debtId}
+              onChange={(id) => {
+                setDebtId(id);
+                const d = data.debts.find((x) => x.id === id);
+                if (d && !name.trim()) setName(`Remboursement ${d.name}`.slice(0, 80));
+              }}
+              allowNone
+              options={debtOptions.map((d) => ({ value: d.id, label: d.name }))}
+            />
+            {debtId && <small className="muted">Quand tu diras « C’est payé », le reste de la dette baissera.</small>}
+          </div>
+        )}
         <AmountInput label="Montant" value={amount} onChange={setAmount} />
         <label className="check-line">
           <input type="checkbox" checked={estimated} onChange={(e) => setEstimated(e.target.checked)} />

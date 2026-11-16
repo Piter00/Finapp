@@ -86,22 +86,35 @@ export function useFinApp() {
       if (!supabase) return;
       setLoadError('');
       try {
-        const [profiles, floors, rooms, places, checks, feeRules, people, movements, entries, objectives, schedules] =
-          await Promise.all(
-            [
-              'profiles',
-              'floors',
-              'rooms',
-              'places',
-              'balance_checks',
-              'place_fee_rules',
-              'people',
-              'movements',
-              'entries',
-              'objectives',
-              'schedules',
-            ].map((t) => fetchAll(t, u.id)),
-          );
+        const [
+          profiles,
+          floors,
+          rooms,
+          places,
+          checks,
+          feeRules,
+          people,
+          movements,
+          entries,
+          objectives,
+          schedules,
+          debts,
+        ] = await Promise.all(
+          [
+            'profiles',
+            'floors',
+            'rooms',
+            'places',
+            'balance_checks',
+            'place_fee_rules',
+            'people',
+            'movements',
+            'entries',
+            'objectives',
+            'schedules',
+            'debts',
+          ].map((t) => fetchAll(t, u.id)),
+        );
         const p = profiles[0] as Profile | undefined;
         const next = {
           profile: {
@@ -120,6 +133,7 @@ export function useFinApp() {
           entries,
           objectives,
           schedules,
+          debts,
         } as unknown as Data;
         setData(next);
         void signImages([
@@ -138,9 +152,9 @@ export function useFinApp() {
     if (saved) {
       try {
         // Le localStorage n'existe qu'après l'hydratation : on restaure la démo au montage.
-        // Une démo enregistrée avant les objectifs et échéances n'a pas ces listes.
+        // Une démo enregistrée avant les objectifs, échéances et dettes n'a pas ces listes.
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setData({ objectives: [], schedules: [], ...JSON.parse(saved) });
+        setData({ objectives: [], schedules: [], debts: [], ...JSON.parse(saved) });
         setDemo(true);
       } catch {
         removeStorage(DEMO_STORAGE_KEY);
@@ -250,9 +264,16 @@ export function useFinApp() {
       if (error) throw Error(frenchError(error));
     }
     const key = dataKey[table];
-    setData((current) =>
-      current ? { ...current, [key]: (current[key] as { id: string }[]).filter((x) => x.id !== id) } : current,
-    );
+    setData((current) => {
+      if (!current) return current;
+      const next = { ...current, [key]: (current[key] as { id: string }[]).filter((x) => x.id !== id) };
+      // Une dette supprimée laisse ses remboursements (l'argent a bien bougé) et ses échéances, sans lien.
+      if (table === 'debts') {
+        next.movements = current.movements.map((m) => (m.debt_id === id ? { ...m, debt_id: null } : m));
+        next.schedules = current.schedules.map((s) => (s.debt_id === id ? { ...s, debt_id: null } : s));
+      }
+      return next;
+    });
   };
 
   /**
