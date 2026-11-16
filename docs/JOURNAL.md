@@ -26,7 +26,7 @@ Une seule branche et une seule PR pour les six retours ([PR #8](https://github.c
 
 **Reste à faire**
 
-- Appliquer la migration en production (accord de Pierre), puis fusionner la PR #8.
+- Pierre : fusionner la PR #8 (migration appliquée en production le 16 novembre via le SQL Editor, vérifiée : RLS et 4 règles par table, aucun accès anonyme, aucune nouvelle alerte de sécurité Supabase), puis réinstaller l'icône sur l'écran d'accueil et tester avec son vrai compte.
 - Rappels par notification (service worker, Web Push, envoi programmé).
 - Réserves et progression des objectifs (lot 5), alerte de solde sur les échéances.
 
