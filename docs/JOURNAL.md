@@ -11,11 +11,12 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 - Pierre est déconnecté à chaque actualisation sur iPhone (Safari 26). Journaux Supabase : chaque visite sur iPhone crée une nouvelle session qui n'est jamais renouvelée, alors que la session sur Mac (Chrome) se renouvelle normalement. Cause exacte **non confirmée** : soit la session n'est pas retrouvée dans le navigateur, soit l'appel réseau `getUser()` du démarrage échouait et l'app concluait à une déconnexion.
 - Démarrage réécrit : la session est lue dans le navigateur (événement `INITIAL_SESSION`), sans appel réseau préalable. Si une session est enregistrée mais que son renouvellement échoue (réseau coupé), écran « Pas de connexion » avec « Réessayer » au lieu de l'écran de connexion (au plus 8 s d'attente). Le compte n'est plus rechargé à chaque `SIGNED_IN` répété.
 - Accès au localStorage protégé (`src/lib/storage.ts`) ; si le navigateur bloque l'enregistrement, l'écran de connexion le dit.
+- Pierre ouvre FinApp depuis une icône sur l'écran d'accueil de l'iPhone (il recommandera la même chose aux testeurs). Le site n'avait ni manifeste ni icône : ajout de `src/app/manifest.ts` (app plein écran, `start_url` et `scope` à `/`), des icônes dans `public/icons/` et des balises Apple. C'est aussi un prérequis des notifications sur iPhone.
 - Testé dans Chromium (400 px) avec une session simulée : session valide, session expirée renouvelée, réseau coupé, démo après actualisation. **Pas testé sur un vrai iPhone.**
 
 **Reste à faire**
 
-- Pierre : tester sur iPhone après fusion (se connecter, actualiser, fermer et rouvrir) et préciser s'il ouvre FinApp dans Safari ou depuis une icône sur l'écran d'accueil.
+- Pierre : après fusion, supprimer l'ancienne icône de l'écran d'accueil, la rajouter depuis Safari (Partager, Sur l'écran d'accueil), puis tester : connexion, actualisation, fermer et rouvrir.
 
 ## 2026-11-07 — Claude (correctif : chargement d'un vrai compte)
 

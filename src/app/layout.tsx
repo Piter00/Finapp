@@ -7,6 +7,13 @@ import '@/styles/screens.css';
 export const metadata: Metadata = {
   title: 'FinApp — Je sais où est mon argent',
   description: 'Tes lieux, tes rooms, ton libre : la clarté sur ton argent, en francs CFA.',
+  applicationName: 'FinApp',
+  // Ajout à l'écran d'accueil de l'iPhone : vraie app plein écran, avec son icône.
+  appleWebApp: { capable: true, title: 'FinApp', statusBarStyle: 'default' },
+  icons: {
+    icon: [{ url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180' }],
+  },
 };
 
 export const viewport: Viewport = {
