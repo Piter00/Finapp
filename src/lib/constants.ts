@@ -6,6 +6,7 @@ export const expenseCategories = [
   'Transport',
   'Logement',
   'Factures',
+  'Abonnements',
   'Crédit téléphone',
   'Santé',
   'Famille',

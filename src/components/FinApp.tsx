@@ -24,6 +24,9 @@ import { Soon } from './views/Soon';
 import { Transfer } from './views/Transfer';
 import { tabScreens, type Screen, type ViewProps } from './views/types';
 import { VerifyBalance } from './views/VerifyBalance';
+import { ObjectiveEdit } from './views/ObjectiveEdit';
+import { Objectives } from './views/Objectives';
+import { ScheduleEdit } from './views/ScheduleEdit';
 
 export default function FinApp() {
   const app = useFinApp();
@@ -68,6 +71,25 @@ export default function FinApp() {
     return (
       <div className="auth-page">
         <NewPassword onSubmit={app.updatePassword} onDone={() => flash('Mot de passe changé. Bienvenue !')} />
+        <Toast message={notice} />
+      </div>
+    );
+
+  if (app.offline && !app.user && !app.demo)
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+          <h2>Pas de connexion</h2>
+          <p className="muted">
+            Tu es toujours connecté, mais FinApp n’arrive pas à joindre le serveur. Vérifie ton réseau puis réessaie.
+          </p>
+          <button className="primary full big" onClick={app.retrySession}>
+            Réessayer
+          </button>
+          <button className="ghost full" onClick={app.signout}>
+            Me déconnecter
+          </button>
+        </div>
         <Toast message={notice} />
       </div>
     );
@@ -135,10 +157,13 @@ export default function FinApp() {
         {screen.name === 'verify' && <VerifyBalance {...props} placeId={screen.placeId} />}
         {screen.name === 'gap' && <SortGap {...props} placeId={screen.placeId} />}
         {screen.name === 'newRoom' && <NewRoom {...props} floorId={screen.floorId} editId={screen.editId} />}
-        {screen.name === 'newPlace' && <NewPlace {...props} />}
+        {screen.name === 'newPlace' && <NewPlace {...props} editId={screen.editId} />}
         {screen.name === 'learn' && <Learn />}
-        {screen.name === 'soon' && <Soon />}
+        {screen.name === 'soon' && <Soon {...props} />}
         {screen.name === 'profile' && <Profile {...props} />}
+        {screen.name === 'objectives' && <Objectives {...props} />}
+        {screen.name === 'objective' && <ObjectiveEdit {...props} editId={screen.editId} />}
+        {screen.name === 'schedule' && <ScheduleEdit {...props} editId={screen.editId} />}
       </main>
       {withNav && (
         <BottomNav

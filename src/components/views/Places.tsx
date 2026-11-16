@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowLeftRight, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { Archive, ArrowLeftRight, Pencil, Plus } from 'lucide-react';
 import { VERIFY_AFTER_DAYS } from '@/lib/constants';
 import { daysSince, money, relativeDay, shortMoney } from '@/lib/format';
 import type { Ledger, PlaceState } from '@/lib/treasury';
@@ -61,6 +62,7 @@ export function ShareBar({ ledger, p }: { ledger: Ledger; p: PlaceState }) {
 /** Lieux : total, chaque lieu avec son solde, son état et sa répartition entre rooms. */
 export function Places({ app, ledger, go }: ViewProps) {
   const due = ledger.places.filter((p) => placeStatus(p).due).length;
+  const [showArchived, setShowArchived] = useState(false);
   return (
     <div className="stack">
       <header className="home-header">
@@ -93,6 +95,13 @@ export function Places({ app, ledger, go }: ViewProps) {
                 <span className={`status ${status.tone}`}>{status.text}</span>
               </div>
               <strong className="figure md">{placeBalance(p)}</strong>
+              <button
+                className="icon-btn plain"
+                aria-label={`Modifier ${p.place.name}`}
+                onClick={() => go({ name: 'newPlace', editId: p.place.id })}
+              >
+                <Pencil size={16} aria-hidden="true" />
+              </button>
             </div>
             <ShareBar ledger={ledger} p={p} />
             <div className="two">
@@ -121,6 +130,28 @@ export function Places({ app, ledger, go }: ViewProps) {
         <button className="outline full" onClick={() => go({ name: 'transfer', mode: 'places' })}>
           <ArrowLeftRight size={18} aria-hidden="true" /> Transférer entre deux lieux
         </button>
+      )}
+
+      {ledger.archivedPlaces.length > 0 && (
+        <section className="stack-sm">
+          <button className="ghost full" onClick={() => setShowArchived(!showArchived)} aria-expanded={showArchived}>
+            <Archive size={16} aria-hidden="true" /> Lieux archivés ({ledger.archivedPlaces.length})
+          </button>
+          {showArchived &&
+            ledger.archivedPlaces.map((p) => (
+              <button
+                key={p.place.id}
+                className="card row archived-place"
+                onClick={() => go({ name: 'newPlace', editId: p.place.id })}
+              >
+                <Avatar name={p.place.name} color={p.place.color} src={app.imageSrc(p.place.image_path)} size={36} />
+                <span className="grow">
+                  <strong>{p.place.name}</strong>
+                  <span className="status muted">Archivé · touche pour le réactiver ou le supprimer</span>
+                </span>
+              </button>
+            ))}
+        </section>
       )}
     </div>
   );

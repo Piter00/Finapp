@@ -6,7 +6,9 @@ import type { FinAppState } from '@/hooks/useFinApp';
 import { placePresets } from '@/lib/constants';
 import { frenchError } from '@/lib/errors';
 import { opening } from '@/lib/movements';
-import type { CheckStatus, Data, MovementInput, Place, Room } from '@/lib/types';
+import type { CheckStatus, Data, MovementInput, Objective, Place, Room } from '@/lib/types';
+import { ObjectiveFields, emptyObjective, type ObjectiveDraft } from './ObjectiveFields';
+import { objectiveFields } from './views/ObjectiveEdit';
 import { AmountInput, Avatar, Brand, Segmented } from './ui';
 
 type Pick = { on: boolean; status: CheckStatus; amount: string; name: string };
@@ -17,7 +19,7 @@ const statusOptions: { value: CheckStatus; label: string }[] = [
   { value: 'unknown', label: 'Je ne sais pas' },
 ];
 
-/** Premiers pas après l'inscription : lieux, soldes de départ, activité. Chaque étape est passable. */
+/** Premiers pas après l'inscription : objectif, lieux, soldes de départ, activité. Chaque étape est passable. */
 export function FirstSteps({ app, data }: { app: FinAppState; data: Data }) {
   const [step, setStep] = useState(1);
   const [name, setName] = useState(data.profile.full_name);
@@ -31,8 +33,10 @@ export function FirstSteps({ app, data }: { app: FinAppState; data: Data }) {
   );
   const [activity, setActivity] = useState<'no' | 'yes'>('no');
   const [activityName, setActivityName] = useState('');
+  const [objective, setObjective] = useState<ObjectiveDraft>(emptyObjective);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const STEPS = 4;
 
   const chosen = placePresets.filter((p) => picks[p.name].on);
   const update = (key: string, patch: Partial<Pick>) => setPicks((s) => ({ ...s, [key]: { ...s[key], ...patch } }));
@@ -85,6 +89,14 @@ export function FirstSteps({ app, data }: { app: FinAppState; data: Data }) {
         if (amount) openings.push(opening({ placeId: place.id, roomId: perso.id, amount, at: now }));
       }
       if (openings.length) await app.saveMovements(openings);
+      if (objective.kind && !data.objectives.some((o) => !o.archived_at))
+        await app.insertRow<Omit<Objective, 'id'>>('objectives', {
+          ...objectiveFields(objective),
+          room_id: perso.id,
+          position: 0,
+          achieved_at: null,
+          archived_at: null,
+        });
       await app.saveProfile({ full_name: name.trim(), onboarding_complete: true });
       app.flash('Ta maison est prête.');
     } catch (err) {
@@ -97,15 +109,27 @@ export function FirstSteps({ app, data }: { app: FinAppState; data: Data }) {
     <div className="first-steps">
       <div className="steps-top">
         <Brand />
-        <div className="dots" aria-label={`Étape ${step} sur 3`}>
-          {[1, 2, 3].map((n) => (
+        <div className="dots" aria-label={`Étape ${step} sur ${STEPS}`}>
+          {[1, 2, 3, 4].map((n) => (
             <span key={n} className={n === step ? 'dot current' : n < step ? 'dot done' : 'dot'} />
           ))}
         </div>
       </div>
-      <span className="eyebrow">Étape {step} sur 3</span>
+      <span className="eyebrow">
+        Étape {step} sur {STEPS}
+      </span>
 
       {step === 1 && (
+        <>
+          <h1>Quel est ton objectif ?</h1>
+          <p className="muted">
+            Ce qui compte le plus pour toi en ce moment. Tu pourras en ajouter d’autres et les classer plus tard.
+          </p>
+          <ObjectiveFields draft={objective} onChange={setObjective} />
+        </>
+      )}
+
+      {step === 2 && (
         <>
           <h1>Où est ton argent aujourd’hui ?</h1>
           <p className="muted">Choisis tes lieux. Tu pourras en ajouter d’autres plus tard.</p>
@@ -146,7 +170,7 @@ export function FirstSteps({ app, data }: { app: FinAppState; data: Data }) {
         </>
       )}
 
-      {step === 2 && (
+      {step === 3 && (
         <>
           <h1>Combien sur chacun ?</h1>
           <p className="muted">
@@ -182,7 +206,7 @@ export function FirstSteps({ app, data }: { app: FinAppState; data: Data }) {
         </>
       )}
 
-      {step === 3 && (
+      {step === 4 && (
         <>
           <h1>Tu as une activité à côté ?</h1>
           <p className="muted">
@@ -230,9 +254,9 @@ export function FirstSteps({ app, data }: { app: FinAppState; data: Data }) {
         </p>
       )}
       <div className="steps-actions">
-        {step < 3 ? (
+        {step < STEPS ? (
           <button className="primary full" onClick={() => setStep(step + 1)}>
-            Continuer
+            {step === 1 && !objective.kind ? 'Je choisirai plus tard' : 'Continuer'}
           </button>
         ) : (
           <button className="primary full" onClick={finish} disabled={busy}>

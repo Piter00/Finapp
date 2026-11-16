@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { supabase } from '@/lib/supabase';
+import { hasStoredSession, supabase } from '@/lib/supabase';
+import { readStorage, removeStorage, writeStorage } from '@/lib/storage';
 import { DEMO_STORAGE_KEY } from '@/lib/constants';
 import { createDemoData, splitInputs } from '@/lib/demo';
 import { frenchError } from '@/lib/errors';
@@ -61,6 +62,8 @@ export function useFinApp() {
   const [recovery, setRecovery] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+  const [offline, setOffline] = useState(false);
+  const loadedFor = useRef('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const flash = useCallback((message: string) => {
@@ -83,25 +86,29 @@ export function useFinApp() {
       if (!supabase) return;
       setLoadError('');
       try {
-        const [profiles, floors, rooms, places, checks, feeRules, people, movements, entries] = await Promise.all(
-          [
-            'profiles',
-            'floors',
-            'rooms',
-            'places',
-            'balance_checks',
-            'place_fee_rules',
-            'people',
-            'movements',
-            'entries',
-          ].map((t) => fetchAll(t, u.id)),
-        );
+        const [profiles, floors, rooms, places, checks, feeRules, people, movements, entries, objectives, schedules] =
+          await Promise.all(
+            [
+              'profiles',
+              'floors',
+              'rooms',
+              'places',
+              'balance_checks',
+              'place_fee_rules',
+              'people',
+              'movements',
+              'entries',
+              'objectives',
+              'schedules',
+            ].map((t) => fetchAll(t, u.id)),
+          );
         const p = profiles[0] as Profile | undefined;
         const next = {
           profile: {
             full_name: p?.full_name || u.user_metadata?.full_name || '',
             currency: 'XOF',
             onboarding_complete: !!p?.onboarding_complete,
+            avatar_path: p?.avatar_path || null,
           },
           floors,
           rooms,
@@ -111,9 +118,14 @@ export function useFinApp() {
           people,
           movements,
           entries,
+          objectives,
+          schedules,
         } as unknown as Data;
         setData(next);
-        void signImages([...next.rooms, ...next.floors, ...next.places].map((x) => x.image_path || ''));
+        void signImages([
+          ...[...next.rooms, ...next.floors, ...next.places].map((x) => x.image_path || ''),
+          next.profile.avatar_path || '',
+        ]);
       } catch (e) {
         setLoadError(frenchError(e));
       }
@@ -122,51 +134,66 @@ export function useFinApp() {
   );
 
   useEffect(() => {
-    const saved = localStorage.getItem(DEMO_STORAGE_KEY);
+    const saved = readStorage(DEMO_STORAGE_KEY);
     if (saved) {
       try {
         // Le localStorage n'existe qu'après l'hydratation : on restaure la démo au montage.
+        // Une démo enregistrée avant les objectifs et échéances n'a pas ces listes.
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setData(JSON.parse(saved));
+        setData({ objectives: [], schedules: [], ...JSON.parse(saved) });
         setDemo(true);
       } catch {
-        localStorage.removeItem(DEMO_STORAGE_KEY);
+        removeStorage(DEMO_STORAGE_KEY);
       }
     }
     if (!supabase) {
       setAuthReady(true);
       return;
     }
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setUser(user);
-      if (user) {
-        // Un compte connecté ne doit jamais afficher les données de la démo.
-        setDemo(false);
-        setData(null);
-        localStorage.removeItem(DEMO_STORAGE_KEY);
-        load(user);
-      }
+    // La session est lue dans le navigateur (événement INITIAL_SESSION), sans appel réseau
+    // préalable : une connexion lente ou coupée au moment d'actualiser ne déconnecte plus.
+    // Réseau coupé avec une session à renouveler : Supabase peut attendre longtemps. Passé
+    // 8 secondes, on affiche « Pas de connexion » (ou l'écran de connexion s'il n'y a rien).
+    let initialized = false;
+    const fallback = setTimeout(() => {
+      if (initialized) return;
+      setOffline(hasStoredSession());
       setAuthReady(true);
-    });
+    }, 8000);
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       const u = session?.user || null;
+      if (event === 'INITIAL_SESSION') {
+        initialized = true;
+        clearTimeout(fallback);
+        // Pas de session utilisable, mais une session est encore enregistrée : son
+        // renouvellement a échoué (réseau). On propose de réessayer au lieu de déconnecter.
+        setOffline(!u && hasStoredSession());
+        setAuthReady(true);
+      }
+      if (event === 'SIGNED_OUT') loadedFor.current = '';
+      if (u) setOffline(false);
       setUser(u);
-      if (u && (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY')) {
+      if (u && loadedFor.current !== u.id) {
+        loadedFor.current = u.id;
+        // Un compte connecté ne doit jamais afficher les données de la démo.
         setDemo(false);
-        // Si la démo était ouverte, ses données disparaissent avant le chargement du compte.
-        if (localStorage.getItem(DEMO_STORAGE_KEY)) setData(null);
-        localStorage.removeItem(DEMO_STORAGE_KEY);
+        setData(null);
+        removeStorage(DEMO_STORAGE_KEY);
+        // Hors du rappel : un appel Supabase ici bloquerait le verrou de session.
         setTimeout(() => load(u), 0);
-      } else if (!u && !localStorage.getItem(DEMO_STORAGE_KEY)) setData(null);
+      } else if (!u && !readStorage(DEMO_STORAGE_KEY)) setData(null);
     });
-    return () => subscription.unsubscribe();
+    return () => {
+      clearTimeout(fallback);
+      subscription.unsubscribe();
+    };
   }, [load]);
 
   useEffect(() => {
-    if (demo && data) localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(data));
+    if (demo && data) writeStorage(DEMO_STORAGE_KEY, JSON.stringify(data));
   }, [demo, data]);
 
   const requireUser = () => {
@@ -210,6 +237,46 @@ export function useFinApp() {
         ? {
             ...current,
             [key]: (current[key] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...patch } : x)),
+          }
+        : current,
+    );
+  };
+
+  /** Supprime une ligne d'une table simple. */
+  const deleteRow = async (table: SimpleTable, id: string) => {
+    if (!demo) {
+      const { client, user } = requireUser();
+      const { error } = await client.from(table).delete().eq('id', id).eq('user_id', user.id);
+      if (error) throw Error(frenchError(error));
+    }
+    const key = dataKey[table];
+    setData((current) =>
+      current ? { ...current, [key]: (current[key] as { id: string }[]).filter((x) => x.id !== id) } : current,
+    );
+  };
+
+  /**
+   * Supprime complètement un lieu : ses opérations (transferts compris), ses soldes de référence
+   * et ses règles de frais. Pour garder l'historique, on archive le lieu à la place.
+   */
+  const deletePlace = async (placeId: string) => {
+    if (!data) return;
+    const gone = new Set(data.entries.filter((e) => e.place_id === placeId).map((e) => e.movement_id));
+    if (!demo) {
+      const { client } = requireUser();
+      const { error } = await client.rpc('delete_place', { p_place: placeId });
+      if (error) throw Error(frenchError(error));
+    }
+    setData((current) =>
+      current
+        ? {
+            ...current,
+            places: current.places.filter((p) => p.id !== placeId),
+            checks: current.checks.filter((c) => c.place_id !== placeId),
+            feeRules: current.feeRules.filter((r) => r.place_id !== placeId && r.to_place_id !== placeId),
+            movements: current.movements.filter((m) => !gone.has(m.id)),
+            entries: current.entries.filter((e) => !gone.has(e.movement_id)),
+            schedules: current.schedules.map((s) => (s.place_id === placeId ? { ...s, place_id: null } : s)),
           }
         : current,
     );
@@ -290,13 +357,17 @@ export function useFinApp() {
     if (user) void load(user);
   };
 
+  /** Session enregistrée mais pas renouvelée (réseau) : on recharge la page pour retenter. */
+  const retrySession = () => window.location.reload();
+
   const signout = async () => {
     if (demo) {
-      localStorage.removeItem(DEMO_STORAGE_KEY);
+      removeStorage(DEMO_STORAGE_KEY);
       setDemo(false);
       setData(null);
     } else {
       await supabase?.auth.signOut();
+      setOffline(false);
       setUser(null);
       setData(null);
       setLoadError('');
@@ -311,11 +382,15 @@ export function useFinApp() {
     notice,
     recovery,
     loadError,
+    offline,
+    retrySession,
     reload,
     flash,
     saveMovements,
     insertRow,
     updateRow,
+    deleteRow,
+    deletePlace,
     saveProfile,
     uploadImage,
     imageSrc,

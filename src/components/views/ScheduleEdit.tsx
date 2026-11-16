@@ -1,0 +1,175 @@
+'use client';
+
+import { useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import { expenseCategories, incomeCategories } from '@/lib/constants';
+import { frequencyLabels, localDay } from '@/lib/schedules';
+import type { Frequency, Schedule } from '@/lib/types';
+import { AmountInput, Chips, ScreenHeader, Segmented } from '../ui';
+import type { ViewProps } from './types';
+
+/** Nouvelle échéance ou modification : nom, montant, sortie ou entrée, fréquence, date, room et lieu. */
+export function ScheduleEdit({ app, data, ledger, back, run, editId }: ViewProps & { editId?: string }) {
+  const editing = editId ? data.schedules.find((s) => s.id === editId) : undefined;
+  const [direction, setDirection] = useState<Schedule['direction']>(editing?.direction || 'out');
+  const [name, setName] = useState(editing?.name || '');
+  const [amount, setAmount] = useState(editing ? String(editing.amount) : '');
+  const [estimated, setEstimated] = useState(editing?.amount_estimated || false);
+  const [frequency, setFrequency] = useState<Frequency>(editing?.frequency || 'monthly');
+  const [due, setDue] = useState(editing?.next_due || localDay());
+  const [endsOn, setEndsOn] = useState(editing?.ends_on || '');
+  const [category, setCategory] = useState<string | null>(editing?.category || null);
+  const [roomId, setRoomId] = useState<string | null>(editing ? editing.room_id : ledger.personal?.id || null);
+  const [placeId, setPlaceId] = useState<string | null>(editing?.place_id || null);
+  const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const categories = direction === 'out' ? expenseCategories : incomeCategories;
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !Number(amount) || !due) return;
+    setBusy(true);
+    const fields = {
+      direction,
+      name: name.trim().slice(0, 80),
+      amount: Number(amount),
+      amount_estimated: estimated,
+      category,
+      room_id: roomId,
+      place_id: placeId,
+      frequency,
+      // Le jour du mois sert de repère : « le 31 » reste « le 31 » (ou le dernier jour du mois).
+      anchor_day: frequency === 'monthly' || frequency === 'yearly' ? Number(due.slice(8, 10)) : null,
+      next_due: due,
+      ends_on: frequency === 'once' ? null : endsOn || null,
+    };
+    const ok = editing
+      ? await run(() => app.updateRow('schedules', editing.id, fields), 'Échéance enregistrée')
+      : await run(
+          () => app.insertRow<Omit<Schedule, 'id'>>('schedules', { ...fields, archived_at: null }),
+          'Échéance ajoutée',
+        );
+    setBusy(false);
+    if (ok) back();
+  };
+
+  const remove = async () => {
+    if (!editing) return;
+    setBusy(true);
+    const ok = await run(() => app.deleteRow('schedules', editing.id), 'Échéance supprimée');
+    setBusy(false);
+    if (ok) back();
+  };
+
+  return (
+    <div className="stack">
+      <form className="stack" onSubmit={save}>
+        <ScreenHeader title={editing ? 'Modifier l’échéance' : 'Nouvelle échéance'} onBack={back} />
+        <Segmented
+          label="Sens"
+          value={direction}
+          onChange={(d) => {
+            setDirection(d);
+            setCategory(null);
+          }}
+          options={[
+            { value: 'out', label: 'À payer' },
+            { value: 'in', label: 'À recevoir' },
+          ]}
+        />
+        <label className="field">
+          <span>Nom</span>
+          <input
+            required
+            maxLength={80}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={direction === 'out' ? 'Loyer, Canal+, électricité, remboursement…' : 'Salaire, loyer perçu…'}
+          />
+        </label>
+        <AmountInput label="Montant" value={amount} onChange={setAmount} />
+        <label className="check-line">
+          <input type="checkbox" checked={estimated} onChange={(e) => setEstimated(e.target.checked)} />
+          <span>Le montant varie (environ)</span>
+        </label>
+        <div className="field">
+          <span>Fréquence</span>
+          <Chips
+            label="Fréquence"
+            value={frequency}
+            onChange={(f) => f && setFrequency(f)}
+            options={(Object.keys(frequencyLabels) as Frequency[]).map((f) => ({
+              value: f,
+              label: frequencyLabels[f],
+            }))}
+          />
+        </div>
+        <label className="field">
+          <span>{frequency === 'once' ? 'Date' : 'Prochaine date'}</span>
+          <input type="date" required value={due} onChange={(e) => setDue(e.target.value)} />
+        </label>
+        {frequency !== 'once' && (
+          <label className="field">
+            <span>Jusqu’au (facultatif)</span>
+            <input type="date" value={endsOn} min={due} onChange={(e) => setEndsOn(e.target.value)} />
+          </label>
+        )}
+        <div className="field">
+          <span>Catégorie (facultatif)</span>
+          <Chips
+            label="Catégorie"
+            value={category}
+            onChange={setCategory}
+            allowNone
+            options={categories.map((c) => ({ value: c, label: c }))}
+          />
+        </div>
+        {ledger.rooms.length > 1 && (
+          <div className="field">
+            <span>Room</span>
+            <Chips
+              label="Room"
+              value={roomId}
+              onChange={setRoomId}
+              options={ledger.rooms.map((r) => ({ value: r.id, label: r.name }))}
+            />
+          </div>
+        )}
+        {ledger.places.length > 0 && (
+          <div className="field">
+            <span>{direction === 'out' ? 'Payé avec (facultatif)' : 'Reçu sur (facultatif)'}</span>
+            <Chips
+              label="Lieu"
+              value={placeId}
+              onChange={setPlaceId}
+              allowNone
+              options={ledger.places.map((p) => ({ value: p.place.id, label: p.place.name }))}
+            />
+          </div>
+        )}
+        <button className="primary full big" disabled={busy || !name.trim() || !Number(amount) || !due}>
+          {editing ? 'Enregistrer' : 'Ajouter l’échéance'}
+        </button>
+      </form>
+      {editing &&
+        (!confirmDelete ? (
+          <button className="ghost danger" onClick={() => setConfirmDelete(true)} disabled={busy}>
+            <Trash2 size={16} aria-hidden="true" /> Supprimer cette échéance
+          </button>
+        ) : (
+          <div className="note-card danger-card stack-sm" role="alert">
+            <strong>Supprimer « {editing.name} » ?</strong>
+            <span>Les opérations déjà notées restent.</span>
+            <div className="two">
+              <button className="outline small" onClick={() => setConfirmDelete(false)}>
+                Annuler
+              </button>
+              <button className="primary small danger-btn" onClick={remove} disabled={busy}>
+                Supprimer
+              </button>
+            </div>
+          </div>
+        ))}
+    </div>
+  );
+}
