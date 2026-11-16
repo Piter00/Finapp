@@ -215,11 +215,18 @@ export function SortGap({ app, data, ledger, back, run, placeId }: ViewProps & {
       {rest > 0 && (
         <section className="card stack-sm">
           <h2>Et le reste ? {money(rest)}</h2>
-          <p className="muted small">
-            Si tu ne le retrouves pas, il devient{' '}
-            {missingOut ? 'une dépense non identifiée' : 'une entrée non identifiée'} dans la room de ton choix. Rien
-            n’oblige à tout retrouver.
-          </p>
+          {state.afterEstimate ? (
+            <p className="muted small">
+              Ton solde de départ de {place.name} était estimé. Le reste corrige ce solde de départ, dans la room de ton
+              choix : ce n’est ni une entrée ni une dépense du mois.
+            </p>
+          ) : (
+            <p className="muted small">
+              Si tu ne le retrouves pas, il devient{' '}
+              {missingOut ? 'une dépense non identifiée' : 'une entrée non identifiée'} dans la room de ton choix. Rien
+              n’oblige à tout retrouver.
+            </p>
+          )}
           <Chips label="Ranger le reste dans" value={restTo} onChange={setRestTo} options={roomOptions} />
         </section>
       )}

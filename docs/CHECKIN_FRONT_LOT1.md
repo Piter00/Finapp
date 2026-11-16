@@ -58,3 +58,13 @@ Légende : **conforme**, **différent** (existe mais s'écarte de la maquette), 
 4. **Bandeau de room** : 3 lieux maximum + « +N autres ».
 5. **Home** : À venir avant l'objectif, en lignes avec pastille de date, lieu et lien « Tout voir » ; objectif en carte vert foncé avec date cible et temps restant (barre et plan quand les dettes arriveront) ; libre sur la tuile du floor ; « Nouvelle room » en petit bouton.
 6. Détails : « F » dans les listes d'opérations, salutation selon l'heure.
+
+## 5. Corrigé dans la PR #9 (16 novembre 2026, accord de Pierre)
+
+- **Entrées et sorties du mois** (room et floor) : les montants non identifiés sont comptés à part, avec une ligne « Non identifié ce mois, compté à part » sous les deux cartes.
+- **Écart après un solde estimé** : à la première vérification qui suit des soldes « à peu près », le reste devient une correction du solde de départ (genre `opening`, note « Correction du solde de départ estimé »), et non une entrée ou dépense non identifiée. Les opérations retrouvées restent de vraies opérations. Textes adaptés dans « Ranger un écart » et « À clarifier ».
+- **Doublon** : un seul enregistrement à la fois dans toute l'app (verrou dans `run`, `FinApp.tsx`), donc un second toucher rapide est ignoré. Les doublons déjà créés restent à supprimer à la main.
+- **Room** : bandeau limité aux 3 lieux les plus lourds, puis « +N autres lieux » (vers Lieux).
+- **Home** : À venir avant l'objectif, en lignes avec pastille de date (ambre si en retard), lieu, « à recevoir » et entrées en vert, lien « Tout voir ». Objectif en carte vert foncé, avec barre et % quand il est lié à une room, et une phrase de plan (reste, effort par mois d'après la date visée) calculée dans `src/lib/objectives.ts`. Libre affiché sur la tuile du floor. « Nouvelle room » devient un petit « + » à côté de « Ta maison ».
+- Non fait : salutation selon l'heure, « F » dans les listes d'opérations (détails), « Fin de mois » (lot 4), dettes (lot 3).
+- Testé en mode démo (Playwright, 400 px et 1 280 px, horloge simulée au 24 novembre pour voir « À venir »). **Pas testé avec un vrai compte ni sur iPhone.**

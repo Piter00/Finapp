@@ -32,6 +32,11 @@ export type PlaceState = {
   fresh: boolean;
   /** Le dernier contrôle connu est le premier : son écart est un solde de départ. */
   firstKnown: boolean;
+  /**
+   * Première vérification après un ou plusieurs soldes « à peu près » : l'écart corrige surtout l'estimation
+   * de départ, ce n'est ni une entrée ni une dépense du mois.
+   */
+  afterEstimate: boolean;
 };
 
 export type Ledger = {
@@ -108,6 +113,8 @@ export function buildLedger(data: Data, now = new Date()): Ledger {
         if (e.room_id) shares.set(e.room_id, (shares.get(e.room_id) || 0) + e.amount);
         else noRoom += e.amount;
       }
+      const firstKnown =
+        known.length === 1 && !data.movements.some((m) => m.kind === 'opening' && touches(entriesOf, m, place.id));
       let balance: number | null = null;
       let gap = 0;
       if (knownCheck) {
@@ -125,8 +132,12 @@ export function buildLedger(data: Data, now = new Date()): Ledger {
         shares,
         fresh:
           !!lastCheck && lastCheck.status === 'verified' && daysSince(lastCheck.checked_at, now) < VERIFY_AFTER_DAYS,
-        firstKnown:
-          known.length === 1 && !data.movements.some((m) => m.kind === 'opening' && touches(entriesOf, m, place.id)),
+        firstKnown,
+        afterEstimate:
+          !firstKnown &&
+          knownCheck?.status === 'verified' &&
+          known.length > 1 &&
+          known.slice(0, -1).every((c) => c.status === 'estimated'),
       };
     });
   const places = allPlaces.filter((p) => !p.place.archived_at);
@@ -209,22 +220,33 @@ export function missingFields(m: Movement, entries: Pick<Entry, 'place_id' | 'ro
 export const isIncomplete = (m: Movement, entries: Entry[]) =>
   (m.kind === 'expense' || m.kind === 'income') && missingFields(m, entries).length > 0;
 
-export type RoomMonth = { income: number; expense: number };
+export type RoomMonth = {
+  income: number;
+  expense: number;
+  /** Écarts rangés en entrée ou dépense non identifiée, comptés à part (ce ne sont pas des flux connus). */
+  unidentifiedIn: number;
+  unidentifiedOut: number;
+};
 
-/** Entrées et sorties du mois d'une room : revenus, dépenses et rémunérations, hors transferts et prêts. */
+/**
+ * Entrées et sorties du mois d'une room : revenus, dépenses et rémunérations, hors transferts et prêts.
+ * Les montants non identifiés (reste d'un écart) sont comptés à part.
+ */
 export function roomMonth(ledger: Ledger, roomId: string, now = new Date()): RoomMonth {
-  let income = 0;
-  let expense = 0;
+  const month = { income: 0, expense: 0, unidentifiedIn: 0, unidentifiedOut: 0 };
   for (const m of ledger.data.movements) {
     if (!inCurrentMonth(m.occurred_at, now)) continue;
     if (m.kind !== 'expense' && m.kind !== 'income' && m.kind !== 'room_payment') continue;
     for (const e of ledger.entriesOf.get(m.id) || []) {
       if (e.room_id !== roomId) continue;
-      if (e.amount > 0) income += e.amount;
-      else expense -= e.amount;
+      if (m.unidentified) {
+        if (e.amount > 0) month.unidentifiedIn += e.amount;
+        else month.unidentifiedOut -= e.amount;
+      } else if (e.amount > 0) month.income += e.amount;
+      else month.expense -= e.amount;
     }
   }
-  return { income, expense };
+  return month;
 }
 
 /** Dernières opérations touchant une room (ou toutes si `roomId` est nul). */
@@ -261,6 +283,7 @@ export function floorSummary(ledger: Ledger, floorId: string, now = new Date()):
     if (m.kind !== 'expense' && m.kind !== 'income' && m.kind !== 'room_payment') continue;
     const entries = ledger.entriesOf.get(m.id) || [];
     if (m.kind === 'room_payment' && entries.every((e) => e.room_id && ids.has(e.room_id))) continue;
+    if (m.unidentified) continue;
     for (const e of entries) {
       if (!e.room_id || !ids.has(e.room_id)) continue;
       if (e.amount > 0) income += e.amount;

@@ -15,7 +15,9 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 **Reste à faire**
 
-- Corrections listées au §4 du check-in, après l'accord de Pierre.
+- Corrections faites dans la même PR après l'accord de Pierre (détail au §5 du check-in) : entrées et sorties du mois sans le non identifié, écart après un solde estimé rangé en correction du solde de départ, verrou contre les doubles enregistrements, bandeau de room à 3 lieux, Home réorganisée comme la maquette (À venir, objectif vert foncé avec plan, libre du floor, « + » pour une nouvelle room).
+- Pierre doit supprimer à la main le doublon « Entrée non identifiée +29 180 · Wave » et vérifier le sens de l'échéance « Paiement Wifi ».
+- À tester sur iPhone avec son compte.
 
 ---
 
