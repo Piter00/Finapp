@@ -1,8 +1,10 @@
 'use client';
 
-import { AlertCircle, CheckCircle2, ChevronRight, Plus } from 'lucide-react';
+import { AlertCircle, CalendarDays, CheckCircle2, ChevronRight, Plus, Target } from 'lucide-react';
 import { greeting, money, relativeDay, tint } from '@/lib/format';
+import { activeObjectives, activeSchedules, daysUntil, dueLabel } from '@/lib/schedules';
 import { floorSummary } from '@/lib/treasury';
+import { objectiveDetails } from './Objectives';
 import { Avatar } from '../ui';
 import type { ViewProps } from './types';
 
@@ -19,6 +21,9 @@ export function Home({ app, data, ledger, go }: ViewProps) {
   const floors = data.floors.filter((f) => !f.archived_at).sort((a, b) => a.position - b.position);
   const loneRooms = ledger.rooms.filter((r) => !r.floor_id || !floors.some((f) => f.id === r.floor_id));
   const unknown = ledger.places.filter((p) => p.balance === null).length;
+  const objectives = activeObjectives(data.objectives);
+  const main = objectives[0];
+  const soon = activeSchedules(data.schedules).filter((s) => daysUntil(s.next_due) <= 7);
 
   return (
     <div className="stack">
@@ -31,7 +36,17 @@ export function Home({ app, data, ledger, go }: ViewProps) {
           <h1>Home</h1>
         </div>
         <button className="icon-btn initial" aria-label="Mon profil" onClick={() => go({ name: 'profile' })}>
-          {(data.profile.full_name || 'F').slice(0, 1).toUpperCase()}
+          {app.imageSrc(data.profile.avatar_path || null) ? (
+            <Avatar
+              name={data.profile.full_name || 'F'}
+              color="#0E7C66"
+              src={app.imageSrc(data.profile.avatar_path || null)}
+              size={44}
+              round
+            />
+          ) : (
+            (data.profile.full_name || 'F').slice(0, 1).toUpperCase()
+          )}
         </button>
       </header>
 
@@ -70,6 +85,50 @@ export function Home({ app, data, ledger, go }: ViewProps) {
           </button>
         )}
       </section>
+
+      {main ? (
+        <button className="card objective-card" onClick={() => go({ name: 'objectives' })}>
+          <span className="banner-icon green">
+            <Target size={18} aria-hidden="true" />
+          </span>
+          <span className="grow">
+            <span className="label">Ton objectif principal</span>
+            <strong>{main.name}</strong>
+            <small className="muted">
+              {objectiveDetails(main)}
+              {objectives.length > 1 && ` · +${objectives.length - 1} autre${objectives.length > 2 ? 's' : ''}`}
+            </small>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+      ) : (
+        <section className="card stack-sm">
+          <h2>Quel est ton objectif ?</h2>
+          <p className="muted">Sortir de tes dettes, épargner pour une voiture… Choisis ce qui compte pour toi.</p>
+          <button className="primary" onClick={() => go({ name: 'objective' })}>
+            Choisir mon objectif
+          </button>
+        </section>
+      )}
+
+      {soon.length > 0 && (
+        <button className="card objective-card" onClick={() => go({ name: 'soon' })}>
+          <span className="banner-icon">
+            <CalendarDays size={18} aria-hidden="true" />
+          </span>
+          <span className="grow">
+            <span className="label">À venir cette semaine</span>
+            {soon.slice(0, 3).map((s) => (
+              <small key={s.id} className="due-line">
+                <b>{s.name}</b> · {dueLabel(s.next_due)} · {s.direction === 'out' ? '−' : '+'}
+                {money(s.amount)}
+              </small>
+            ))}
+            {soon.length > 3 && <small className="muted">et {soon.length - 3} autre(s)</small>}
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+      )}
 
       <section className="stack-sm">
         <div className="house-title">

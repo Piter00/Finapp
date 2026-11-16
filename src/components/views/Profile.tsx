@@ -2,13 +2,25 @@
 
 import { useState } from 'react';
 import { LogOut, RotateCcw } from 'lucide-react';
-import { ScreenHeader } from '../ui';
+import { Avatar, ImagePicker, ScreenHeader } from '../ui';
 import type { ViewProps } from './types';
 
-/** Profil : prénom, e-mail, sortie de la démo ou déconnexion. */
+/** Profil : photo, prénom, e-mail, sortie de la démo ou déconnexion. */
 export function Profile({ app, data, back, run }: ViewProps) {
   const [name, setName] = useState(data.profile.full_name);
   const [busy, setBusy] = useState(false);
+  const avatar = data.profile.avatar_path || null;
+
+  const pickPhoto = async (f: File) => {
+    setBusy(true);
+    await run(async () => app.saveProfile({ avatar_path: await app.uploadImage(f) }), 'Photo enregistrée');
+    setBusy(false);
+  };
+  const clearPhoto = async () => {
+    setBusy(true);
+    await run(() => app.saveProfile({ avatar_path: null }), 'Photo retirée');
+    setBusy(false);
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,6 +32,19 @@ export function Profile({ app, data, back, run }: ViewProps) {
   return (
     <div className="stack">
       <ScreenHeader title="Mon profil" onBack={back} />
+      <section className="card row">
+        <Avatar name={data.profile.full_name || 'F'} color="#0E7C66" src={app.imageSrc(avatar)} size={64} round />
+        <div className="stack-xs grow">
+          <strong>Photo de profil</strong>
+          <ImagePicker
+            hasImage={!!avatar}
+            busy={busy}
+            onPick={pickPhoto}
+            onClear={clearPhoto}
+            label="Choisir une photo"
+          />
+        </div>
+      </section>
       <form className="card stack-sm" onSubmit={submit}>
         <label className="field">
           <span>Ton prénom</span>

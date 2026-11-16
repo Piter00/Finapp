@@ -49,6 +49,8 @@ Variables d'environnement (publiques, côté client) : `NEXT_PUBLIC_SUPABASE_URL
 
 Migrations : `supabase/migrations/20260921180000_finapp_v1.sql` (appliquée en production) et `20261107200000_lot1_fondations.sql` (lot 1, appliquée en production le 7 novembre 2026 avec l'accord de Pierre ; la base n'avait encore aucun compte, la reprise V1 n'a donc rien repris).
 
+Migration `20261116120000_retours_test_mobile.sql` (16 novembre 2026, **à appliquer en production avant de fusionner la PR #8**, sinon le chargement d'un compte échoue) : colonne `profiles.avatar_path`, tables `objectives` (plusieurs objectifs, `position` 0 = objectif principal) et `schedules` (échéances ponctuelles ou récurrentes, `anchor_day` pour garder « le 31 »), fonction `delete_place` (supprime un lieu et toutes ses opérations en une transaction). RLS sur les deux tables.
+
 Lot 1 : `floors`, `rooms`, `places`, `balance_checks`, `place_fee_rules`, `people`, `movements`, `entries`, plus la fonction `save_movements` et le bucket privé `images`. RLS partout (`auth.uid() = user_id`), clés étrangères composites `(id, user_id)`, montants en francs entiers (`bigint`). Les tables V1 (`accounts`, `transactions`, `budgets`, `goals`, `goal_contributions`) sont reprises puis passent en lecture seule ; `profiles` reste utilisée (prénom, premiers pas terminés). Détails et écarts avec la spécification : `docs/LOT1_FONDATIONS.md`, §4.
 
 Règles de calcul (`src/lib/treasury.ts`) : solde d'un lieu = dernier contrôle connu + écritures datées après ; libre d'une room = somme de ses écritures ; écart d'un lieu = solde − somme de ses écritures ; à clarifier = écarts + opérations sans room.
@@ -56,9 +58,10 @@ Règles de calcul (`src/lib/treasury.ts`) : solde d'un lieu = dernier contrôle 
 ## Fonctionnalités en place (lot 1, PR #5, en relecture)
 
 - Inscription avec lien de retour vers le site, connexion, mot de passe oublié et nouveau mot de passe, erreurs en français, tutoiement.
-- Premiers pas : lieux, soldes de départ (vérifié, estimé, inconnu), activité.
+- Premiers pas : objectif principal, lieux, soldes de départ (vérifié, estimé, inconnu), activité.
+- PR #8 : logo, modification, archivage (lieu fermé : historique gardé, solde à 0 d'abord) et suppression complète des lieux ; photo de profil ; objectifs (plusieurs, classés par priorité, atteints) ; échéances ajoutées à la main avec « C'est payé » qui crée l'opération ; manifeste et icônes pour l'app sur l'écran d'accueil.
 - Home (libre Perso, total des lieux, fiabilité, à clarifier, maison), rooms, floors, nouvelle room avec image, lieux et répartition par room, vérification d'un solde, ranger un écart, à clarifier, saisie rapide, compléter une opération (prêt, rémunération ou plus tard), transferts entre lieux avec frais retenus, déplacements entre rooms.
-- Leçons V1 dans Apprendre ; Échéances « bientôt ».
+- Leçons V1 dans Apprendre. Pas encore : rappels d'échéances par notification, réserves et progression des objectifs.
 - Mode démo stocké dans le `localStorage` (clé `finapp-demo-v2`), jamais envoyé à Supabase.
 
 ## Ce qui n'a jamais été vérifié avec un vrai compte

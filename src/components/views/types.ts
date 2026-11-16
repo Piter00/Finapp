@@ -17,10 +17,23 @@ export type Screen =
   | { name: 'newPlace'; editId?: string }
   | { name: 'learn' }
   | { name: 'soon' }
-  | { name: 'profile' };
+  | { name: 'profile' }
+  | { name: 'objectives' }
+  | { name: 'objective'; editId?: string }
+  | { name: 'schedule'; editId?: string };
 
 /** Écrans principaux, avec la barre du bas. */
-export const tabScreens: Screen['name'][] = ['home', 'places', 'soon', 'learn', 'room', 'floor', 'clarify', 'profile'];
+export const tabScreens: Screen['name'][] = [
+  'home',
+  'places',
+  'soon',
+  'learn',
+  'room',
+  'floor',
+  'clarify',
+  'profile',
+  'objectives',
+];
 
 export type ViewProps = {
   app: FinAppState;

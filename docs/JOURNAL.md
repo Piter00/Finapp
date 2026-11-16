@@ -4,6 +4,32 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-16 — Claude (retours du test mobile : lieux, objectifs, échéances, photo)
+
+Une seule branche et une seule PR pour les six retours ([PR #8](https://github.com/Piter00/Finapp/pull/8)), avec un commit par sujet (contrainte de la session : une seule branche autorisée).
+
+**Fait**
+
+- Lieux : import d'un logo, écran « Modifier le lieu », archivage (sort des listes et du total, historique gardé ; refusé tant que le solde n'est pas à 0, avec raccourcis Transférer et Vérifier le solde), réactivation, suppression complète avec confirmation (ses opérations sont effacées, y compris les transferts).
+- Photo de profil (écran Profil, affichée en haut de la Home).
+- Objectifs : étape « Quel est ton objectif ? » au début des premiers pas (passable), carte sur la Home (ou invitation à choisir), écran « Mes objectifs » avec plusieurs objectifs classés par priorité (le premier est l'objectif principal), ajout, modification, atteint, suppression.
+- Échéances : l'onglet devient réel. Ajout à la main (à payer ou à recevoir, montant exact ou environ, une fois / chaque jour / semaine / mois / année, date de fin, catégorie, room, lieu), total à payer et à recevoir d'ici la fin du mois, « Je l'ai payé » qui crée l'opération (montant et lieu modifiables) et passe à la prochaine date, « Pas cette fois ». Bloc « À venir cette semaine » sur la Home.
+- Bug trouvé en testant : le champ de montant avait `pattern="[0-9]*"` alors qu'il affiche « 15 000 » ; dans un formulaire, tout montant à partir de 1 000 bloquait l'envoi (dont « Nouveau lieu »). Corrigé.
+- Migration `20261116120000_retours_test_mobile.sql`, testée sur PostgreSQL 16 local (RLS, isolation entre deux comptes, `delete_place`).
+- Tests : démo à 400 px et sur ordinateur (Playwright), premiers pas d'un compte simulé (vérifié que l'objectif est bien envoyé). **Pas testé avec un vrai compte ni sur iPhone.**
+
+**Décisions** (Pierre, 16 novembre 2026)
+
+- Un lieu fermé (compte clôturé, carte expirée) peut être archivé ou supprimé complètement.
+- Plusieurs objectifs à la fois, classés par priorité.
+- Rappels d'échéances : par notification sur le téléphone (app installée sur l'écran d'accueil, recommandée à tous les testeurs), dans le chantier suivant.
+
+**Reste à faire**
+
+- Appliquer la migration en production (accord de Pierre), puis fusionner la PR #8.
+- Rappels par notification (service worker, Web Push, envoi programmé).
+- Réserves et progression des objectifs (lot 5), alerte de solde sur les échéances.
+
 ## 2026-11-16 — Claude (correctif : déconnexion à l'actualisation sur mobile)
 
 **Fait**

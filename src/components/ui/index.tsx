@@ -183,8 +183,9 @@ export function AmountInput({
       <span>{label}</span>
       <span className="amount-input">
         <input
+          // Pas d'attribut `pattern` : la valeur affichée contient des espaces (« 15 000 »), ce qui
+          // bloquerait l'envoi des formulaires. Le clavier numérique vient d'`inputMode`.
           inputMode="numeric"
-          pattern="[0-9]*"
           value={value ? Number(value).toLocaleString('fr-FR').replace(/ /g, ' ') : ''}
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 10))}

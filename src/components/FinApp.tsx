@@ -24,6 +24,9 @@ import { Soon } from './views/Soon';
 import { Transfer } from './views/Transfer';
 import { tabScreens, type Screen, type ViewProps } from './views/types';
 import { VerifyBalance } from './views/VerifyBalance';
+import { ObjectiveEdit } from './views/ObjectiveEdit';
+import { Objectives } from './views/Objectives';
+import { ScheduleEdit } from './views/ScheduleEdit';
 
 export default function FinApp() {
   const app = useFinApp();
@@ -156,8 +159,11 @@ export default function FinApp() {
         {screen.name === 'newRoom' && <NewRoom {...props} floorId={screen.floorId} editId={screen.editId} />}
         {screen.name === 'newPlace' && <NewPlace {...props} editId={screen.editId} />}
         {screen.name === 'learn' && <Learn />}
-        {screen.name === 'soon' && <Soon />}
+        {screen.name === 'soon' && <Soon {...props} />}
         {screen.name === 'profile' && <Profile {...props} />}
+        {screen.name === 'objectives' && <Objectives {...props} />}
+        {screen.name === 'objective' && <ObjectiveEdit {...props} editId={screen.editId} />}
+        {screen.name === 'schedule' && <ScheduleEdit {...props} editId={screen.editId} />}
       </main>
       {withNav && (
         <BottomNav

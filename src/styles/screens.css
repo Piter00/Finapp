@@ -377,3 +377,94 @@
 .room-banner .figure {
   display: block;
 }
+
+/* Objectifs et échéances */
+.objective-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  color: var(--ink);
+}
+.objective-card .grow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.banner-icon.green {
+  background: var(--soft);
+  color: var(--green-dark);
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+.objective-card .banner-icon:not(.green) {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: #e7f1fb;
+  color: #173d6b;
+}
+.due-line {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.objective {
+  gap: 8px;
+}
+.objective.main {
+  box-shadow: inset 0 0 0 2px var(--green);
+}
+.objective-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: var(--ink);
+  min-width: 0;
+}
+.objective-body .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.reorder {
+  display: flex;
+  flex-direction: column;
+}
+.reorder .icon-btn:disabled {
+  opacity: 0.3;
+}
+.schedule-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+}
+.schedule-row .grow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.schedule-row .figure.in {
+  color: var(--green);
+}
+.due-tag {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.due-tag.late,
+.due-tag.today {
+  color: var(--amber-ink);
+}
+.pay-panel {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
