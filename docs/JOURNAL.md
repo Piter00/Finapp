@@ -4,6 +4,18 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-16 — Claude (échéances par room)
+
+**Fait**
+
+- Retour de Pierre : ses échéances d'AscendiaHub « apparaissent toutes dans Perso ». En base, elles sont bien rangées dans la bonne room (vérifié). Mais l'écran Échéances les mélangeait toutes, et la room AscendiaHub ne les montrait pas.
+- Chaque room a maintenant une carte « Échéances » (les prochaines, le total à payer d'ici la fin du mois, un + qui pré-remplit la room). L'écran Échéances a un filtre par room, et son total suit ce filtre.
+- Testé en démo à 400 px.
+
+**Reste à faire**
+
+- Module Dettes (lot 3) : Pierre demande où détailler ses dettes, l'objectif « Sortir de mes dettes » étant global. Ordre à décider avec lui : dettes ou rappels par notification d'abord.
+
 ## 2026-11-16 — Claude (retours du test mobile : lieux, objectifs, échéances, photo)
 
 Une seule branche et une seule PR pour les six retours ([PR #8](https://github.com/Piter00/Finapp/pull/8)), avec un commit par sujet (contrainte de la session : une seule branche autorisée).

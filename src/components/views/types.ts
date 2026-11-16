@@ -16,11 +16,11 @@ export type Screen =
   | { name: 'newRoom'; floorId?: string; editId?: string }
   | { name: 'newPlace'; editId?: string }
   | { name: 'learn' }
-  | { name: 'soon' }
+  | { name: 'soon'; roomId?: string }
   | { name: 'profile' }
   | { name: 'objectives' }
   | { name: 'objective'; editId?: string }
-  | { name: 'schedule'; editId?: string };
+  | { name: 'schedule'; editId?: string; roomId?: string };
 
 /** Écrans principaux, avec la barre du bas. */
 export const tabScreens: Screen['name'][] = [

@@ -159,11 +159,11 @@ export default function FinApp() {
         {screen.name === 'newRoom' && <NewRoom {...props} floorId={screen.floorId} editId={screen.editId} />}
         {screen.name === 'newPlace' && <NewPlace {...props} editId={screen.editId} />}
         {screen.name === 'learn' && <Learn />}
-        {screen.name === 'soon' && <Soon {...props} />}
+        {screen.name === 'soon' && <Soon {...props} roomId={screen.roomId} />}
         {screen.name === 'profile' && <Profile {...props} />}
         {screen.name === 'objectives' && <Objectives {...props} />}
         {screen.name === 'objective' && <ObjectiveEdit {...props} editId={screen.editId} />}
-        {screen.name === 'schedule' && <ScheduleEdit {...props} editId={screen.editId} />}
+        {screen.name === 'schedule' && <ScheduleEdit {...props} editId={screen.editId} roomId={screen.roomId} />}
       </main>
       {withNav && (
         <BottomNav

@@ -9,7 +9,15 @@ import { AmountInput, Chips, ScreenHeader, Segmented } from '../ui';
 import type { ViewProps } from './types';
 
 /** Nouvelle échéance ou modification : nom, montant, sortie ou entrée, fréquence, date, room et lieu. */
-export function ScheduleEdit({ app, data, ledger, back, run, editId }: ViewProps & { editId?: string }) {
+export function ScheduleEdit({
+  app,
+  data,
+  ledger,
+  back,
+  run,
+  editId,
+  roomId: forRoom,
+}: ViewProps & { editId?: string; roomId?: string }) {
   const editing = editId ? data.schedules.find((s) => s.id === editId) : undefined;
   const [direction, setDirection] = useState<Schedule['direction']>(editing?.direction || 'out');
   const [name, setName] = useState(editing?.name || '');
@@ -19,7 +27,9 @@ export function ScheduleEdit({ app, data, ledger, back, run, editId }: ViewProps
   const [due, setDue] = useState(editing?.next_due || localDay());
   const [endsOn, setEndsOn] = useState(editing?.ends_on || '');
   const [category, setCategory] = useState<string | null>(editing?.category || null);
-  const [roomId, setRoomId] = useState<string | null>(editing ? editing.room_id : ledger.personal?.id || null);
+  const [roomId, setRoomId] = useState<string | null>(
+    editing ? editing.room_id : forRoom || ledger.personal?.id || null,
+  );
   const [placeId, setPlaceId] = useState<string | null>(editing?.place_id || null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);

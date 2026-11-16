@@ -468,3 +468,23 @@
   border-top: 1px solid var(--line);
   padding-top: 12px;
 }
+.due-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  text-align: left;
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+}
+.due-row .grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.due-row .green {
+  color: var(--green);
+}

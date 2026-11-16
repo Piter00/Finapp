@@ -95,13 +95,18 @@ function PayPanel({ app, ledger, run, schedule, onDone }: ViewProps & { schedule
 }
 
 /** Échéances : abonnements, factures, entrées attendues, de la plus proche à la plus lointaine. */
-export function Soon(props: ViewProps) {
+export function Soon(props: ViewProps & { roomId?: string }) {
   const { app, data, ledger, go } = props;
   const [open, setOpen] = useState<string | null>(null);
-  const list = activeSchedules(data.schedules);
+  // Filtre par room : toutes, ou une seule (ex. les abonnements de l'activité).
+  const [roomFilter, setRoomFilter] = useState<string | null>(props.roomId || null);
+  const all = activeSchedules(data.schedules);
+  const roomsWithSchedules = ledger.rooms.filter((r) => all.some((s) => s.room_id === r.id));
+  const list = roomFilter ? all.filter((s) => s.room_id === roomFilter) : all;
   const now = new Date();
   const endOfMonth = localDay(new Date(now.getFullYear(), now.getMonth() + 1, 0));
-  const month = plannedUntil(data.schedules, endOfMonth);
+  const month = plannedUntil(list, endOfMonth);
+  const filterName = roomFilter ? ledger.roomById.get(roomFilter)?.name : null;
 
   return (
     <div className="stack">
@@ -110,15 +115,27 @@ export function Soon(props: ViewProps) {
           <span className="muted small">Ce qui arrive</span>
           <h1>Échéances</h1>
         </div>
-        <button className="pill-btn" onClick={() => go({ name: 'schedule' })}>
+        <button className="pill-btn" onClick={() => go({ name: 'schedule', roomId: roomFilter || undefined })}>
           <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> Ajouter
         </button>
       </header>
 
+      {roomsWithSchedules.length > 1 && (
+        <Chips
+          label="Room"
+          value={roomFilter || 'all'}
+          onChange={(v) => setRoomFilter(!v || v === 'all' ? null : v)}
+          options={[
+            { value: 'all', label: 'Toutes' },
+            ...roomsWithSchedules.map((r) => ({ value: r.id, label: r.name })),
+          ]}
+        />
+      )}
+
       {list.length > 0 && (
         <section className="card split">
           <div>
-            <span className="label">À payer d’ici la fin du mois</span>
+            <span className="label">À payer d’ici la fin du mois{filterName ? ` · ${filterName}` : ''}</span>
             <strong className="figure lg">{money(month.out)}</strong>
           </div>
           <div className="split-right">
@@ -146,7 +163,7 @@ export function Soon(props: ViewProps) {
                 <strong>{s.name}</strong>
                 <span className={days < 0 ? 'due-tag late' : days === 0 ? 'due-tag today' : 'due-tag'}>
                   {dueLabel(s.next_due)} · {frequencyLabels[s.frequency]}
-                  {room && ledger.rooms.length > 1 ? ` · ${room.name}` : ''}
+                  {room && ledger.rooms.length > 1 && !roomFilter ? ` · ${room.name}` : ''}
                 </span>
               </button>
               <strong className={s.direction === 'in' ? 'figure md in' : 'figure md'}>
@@ -185,7 +202,7 @@ export function Soon(props: ViewProps) {
             Loyer, abonnements, factures, remboursements, salaire attendu… Ajoute ce qui revient chaque mois pour le
             voir arriver.
           </p>
-          <button className="primary" onClick={() => go({ name: 'schedule' })}>
+          <button className="primary" onClick={() => go({ name: 'schedule', roomId: roomFilter || undefined })}>
             Ajouter une échéance
           </button>
         </section>
