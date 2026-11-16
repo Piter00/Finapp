@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ChevronRight, MailCheck } from 'lucide-react';
 import type { FinAppState } from '@/hooks/useFinApp';
 import { frenchError } from '@/lib/errors';
+import { storageWorks } from '@/lib/storage';
 import { Brand } from './ui';
 
 type Mode = 'signin' | 'signup' | 'forgot';
@@ -17,6 +18,8 @@ export function AuthScreen({ app }: { app: FinAppState }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState<'' | 'signup' | 'reset'>('');
+  // Lu une fois au montage (le localStorage n'existe pas côté serveur).
+  const [canRemember] = useState(() => typeof window === 'undefined' || storageWorks());
 
   const switchTo = (m: Mode) => {
     setMode(m);
@@ -81,6 +84,12 @@ export function AuthScreen({ app }: { app: FinAppState }) {
       <p className="promise">Je sais où est mon argent, je connais mon objectif et j’ai un plan pour y arriver.</p>
       <h1>{titles[mode][0]}</h1>
       <p className="muted">{titles[mode][1]}</p>
+      {!canRemember && (
+        <p className="form-error">
+          Ton navigateur bloque l’enregistrement des données (navigation privée ou cookies bloqués) : tu seras
+          déconnecté à chaque actualisation. Ouvre FinApp dans un onglet normal pour rester connecté.
+        </p>
+      )}
       <form onSubmit={submit} className="stack">
         {mode === 'signup' && (
           <label className="field">

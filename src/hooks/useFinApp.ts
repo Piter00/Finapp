@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { supabase } from '@/lib/supabase';
+import { hasStoredSession, supabase } from '@/lib/supabase';
+import { readStorage, removeStorage, writeStorage } from '@/lib/storage';
 import { DEMO_STORAGE_KEY } from '@/lib/constants';
 import { createDemoData, splitInputs } from '@/lib/demo';
 import { frenchError } from '@/lib/errors';
@@ -61,6 +62,8 @@ export function useFinApp() {
   const [recovery, setRecovery] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+  const [offline, setOffline] = useState(false);
+  const loadedFor = useRef('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const flash = useCallback((message: string) => {
@@ -122,7 +125,7 @@ export function useFinApp() {
   );
 
   useEffect(() => {
-    const saved = localStorage.getItem(DEMO_STORAGE_KEY);
+    const saved = readStorage(DEMO_STORAGE_KEY);
     if (saved) {
       try {
         // Le localStorage n'existe qu'après l'hydratation : on restaure la démo au montage.
@@ -130,43 +133,57 @@ export function useFinApp() {
         setData(JSON.parse(saved));
         setDemo(true);
       } catch {
-        localStorage.removeItem(DEMO_STORAGE_KEY);
+        removeStorage(DEMO_STORAGE_KEY);
       }
     }
     if (!supabase) {
       setAuthReady(true);
       return;
     }
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setUser(user);
-      if (user) {
-        // Un compte connecté ne doit jamais afficher les données de la démo.
-        setDemo(false);
-        setData(null);
-        localStorage.removeItem(DEMO_STORAGE_KEY);
-        load(user);
-      }
+    // La session est lue dans le navigateur (événement INITIAL_SESSION), sans appel réseau
+    // préalable : une connexion lente ou coupée au moment d'actualiser ne déconnecte plus.
+    // Réseau coupé avec une session à renouveler : Supabase peut attendre longtemps. Passé
+    // 8 secondes, on affiche « Pas de connexion » (ou l'écran de connexion s'il n'y a rien).
+    let initialized = false;
+    const fallback = setTimeout(() => {
+      if (initialized) return;
+      setOffline(hasStoredSession());
       setAuthReady(true);
-    });
+    }, 8000);
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       const u = session?.user || null;
+      if (event === 'INITIAL_SESSION') {
+        initialized = true;
+        clearTimeout(fallback);
+        // Pas de session utilisable, mais une session est encore enregistrée : son
+        // renouvellement a échoué (réseau). On propose de réessayer au lieu de déconnecter.
+        setOffline(!u && hasStoredSession());
+        setAuthReady(true);
+      }
+      if (event === 'SIGNED_OUT') loadedFor.current = '';
+      if (u) setOffline(false);
       setUser(u);
-      if (u && (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY')) {
+      if (u && loadedFor.current !== u.id) {
+        loadedFor.current = u.id;
+        // Un compte connecté ne doit jamais afficher les données de la démo.
         setDemo(false);
-        // Si la démo était ouverte, ses données disparaissent avant le chargement du compte.
-        if (localStorage.getItem(DEMO_STORAGE_KEY)) setData(null);
-        localStorage.removeItem(DEMO_STORAGE_KEY);
+        setData(null);
+        removeStorage(DEMO_STORAGE_KEY);
+        // Hors du rappel : un appel Supabase ici bloquerait le verrou de session.
         setTimeout(() => load(u), 0);
-      } else if (!u && !localStorage.getItem(DEMO_STORAGE_KEY)) setData(null);
+      } else if (!u && !readStorage(DEMO_STORAGE_KEY)) setData(null);
     });
-    return () => subscription.unsubscribe();
+    return () => {
+      clearTimeout(fallback);
+      subscription.unsubscribe();
+    };
   }, [load]);
 
   useEffect(() => {
-    if (demo && data) localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(data));
+    if (demo && data) writeStorage(DEMO_STORAGE_KEY, JSON.stringify(data));
   }, [demo, data]);
 
   const requireUser = () => {
@@ -290,13 +307,17 @@ export function useFinApp() {
     if (user) void load(user);
   };
 
+  /** Session enregistrée mais pas renouvelée (réseau) : on recharge la page pour retenter. */
+  const retrySession = () => window.location.reload();
+
   const signout = async () => {
     if (demo) {
-      localStorage.removeItem(DEMO_STORAGE_KEY);
+      removeStorage(DEMO_STORAGE_KEY);
       setDemo(false);
       setData(null);
     } else {
       await supabase?.auth.signOut();
+      setOffline(false);
       setUser(null);
       setData(null);
       setLoadError('');
@@ -311,6 +332,8 @@ export function useFinApp() {
     notice,
     recovery,
     loadError,
+    offline,
+    retrySession,
     reload,
     flash,
     saveMovements,

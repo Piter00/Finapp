@@ -72,6 +72,25 @@ export default function FinApp() {
       </div>
     );
 
+  if (app.offline && !app.user && !app.demo)
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+          <h2>Pas de connexion</h2>
+          <p className="muted">
+            Tu es toujours connecté, mais FinApp n’arrive pas à joindre le serveur. Vérifie ton réseau puis réessaie.
+          </p>
+          <button className="primary full big" onClick={app.retrySession}>
+            Réessayer
+          </button>
+          <button className="ghost full" onClick={app.signout}>
+            Me déconnecter
+          </button>
+        </div>
+        <Toast message={notice} />
+      </div>
+    );
+
   if (app.user && !app.demo && !data)
     return (
       <div className="auth-page">
