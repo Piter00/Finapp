@@ -1,16 +1,32 @@
 'use client';
 
-import { AlertCircle, CalendarDays, CheckCircle2, ChevronRight, HandCoins, Plus, Target } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronRight, HandCoins, Plus } from 'lucide-react';
 import { debtTotals } from '@/lib/debts';
-import { greeting, money, percent, relativeDay, tint } from '@/lib/format';
+import { greeting, money, relativeDay, tint } from '@/lib/format';
 import { activeObjectives, activeSchedules, daysUntil, dueLabel } from '@/lib/schedules';
+import { objectivePlan, type ObjectivePlan } from '@/lib/objectives';
 import { floorSummary } from '@/lib/treasury';
+import type { Objective } from '@/lib/types';
 import { DebtProgress } from './Debts';
 import { objectiveDetails } from './Objectives';
 import { Avatar } from '../ui';
 import type { ViewProps } from './types';
 
-/** Home : libre perso, total des lieux, fiabilité, à clarifier et la maison (rooms et floors). */
+/** Phrase du plan d'un objectif, avec ce que l'app sait déjà (montant, date, room liée). */
+function planText(o: Objective, p: ObjectivePlan) {
+  const month = o.target_date
+    ? new Date(o.target_date + 'T12:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+    : null;
+  if (p.remaining === 0) return 'Montant atteint. Bravo !';
+  const left = o.kind === 'debts' ? 'À rembourser :' : 'Reste';
+  if (p.remaining && p.perMonth && month)
+    return `${left} ${money(p.remaining)}. Avec ${money(p.perMonth)} par mois, c’est bon pour ${month}.`;
+  if (p.remaining) return `${left} ${money(p.remaining)}. Fixe une date pour avoir ton effort par mois.`;
+  if (month) return `Objectif pour ${month}. Ajoute un montant pour suivre ton avancée.`;
+  return objectiveDetails(o) || 'Touche pour préciser le montant et la date.';
+}
+
+/** Home : libre perso, total des lieux, fiabilité, à clarifier, à venir, objectif et la maison. */
 export function Home({ app, data, ledger, go }: ViewProps) {
   const free = ledger.personal ? ledger.roomFree.get(ledger.personal.id) || 0 : 0;
   const loose = ledger.toSort.filter((i) => i.type === 'movement').length;
@@ -29,6 +45,14 @@ export function Home({ app, data, ledger, go }: ViewProps) {
   // L'objectif « Sortir de mes dettes » suit le reste réel des dettes notées.
   const debtGoal = main?.kind === 'debts' && debts.total > 0;
   const soon = activeSchedules(data.schedules).filter((s) => daysUntil(s.next_due) <= 7);
+  const plan = main
+    ? debtGoal
+      ? objectivePlan(main, ledger, new Date(), { done: debts.paid, total: debts.total })
+      : objectivePlan(main, ledger)
+    : null;
+  const others =
+    objectives.length > 1 ? ` +${objectives.length - 1} autre${objectives.length > 2 ? 's' : ''} objectif.` : '';
+  const planSentence = main && plan ? planText(main, plan) + others : '';
 
   return (
     <div className="stack">
@@ -91,35 +115,61 @@ export function Home({ app, data, ledger, go }: ViewProps) {
         )}
       </section>
 
-      {debtGoal ? (
-        <button className="card objective-card" onClick={() => go({ name: 'debts' })}>
-          <span className="banner-icon green">
-            <Target size={18} aria-hidden="true" />
-          </span>
-          <span className="grow">
-            <span className="label">Ton objectif principal</span>
-            <strong>{main.name}</strong>
+      {soon.length > 0 && (
+        <section className="card stack-sm">
+          <div className="row">
+            <h2 className="grow">À venir</h2>
+            <button className="link" onClick={() => go({ name: 'soon' })}>
+              Tout voir
+            </button>
+          </div>
+          {soon.slice(0, 3).map((s) => {
+            const day = new Date(s.next_due + 'T12:00');
+            const late = daysUntil(s.next_due) < 0;
+            const place = s.place_id ? ledger.placeById.get(s.place_id)?.place.name : null;
+            return (
+              <button key={s.id} className="due-row" onClick={() => go({ name: 'soon' })}>
+                <span className={late ? 'date-pill late' : 'date-pill'}>
+                  <b>{day.getDate()}</b>
+                  <small>{day.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '').toUpperCase()}</small>
+                </span>
+                <span className="grow">
+                  <strong>{s.name}</strong>
+                  <small className={late ? 'late' : 'muted'}>
+                    {dueLabel(s.next_due)}
+                    {place && ` · ${place}`}
+                    {s.direction === 'in' && ' · à recevoir'}
+                  </small>
+                </span>
+                <b className={s.direction === 'in' ? 'figure green' : 'figure'}>
+                  {s.direction === 'in' ? '+' : ''}
+                  {s.amount_estimated ? '~' : ''}
+                  {money(s.amount)}
+                </b>
+              </button>
+            );
+          })}
+          {soon.length > 3 && (
             <small className="muted">
-              Reste {money(debts.left)} · {percent(debts.paid, debts.total)} % remboursé
+              et {soon.length - 3} autre{soon.length > 4 ? 's' : ''} cette semaine
             </small>
-            <DebtProgress paid={debts.paid} total={debts.total} />
+          )}
+        </section>
+      )}
+
+      {main ? (
+        <button className="goal-card" onClick={() => go({ name: debtGoal ? 'debts' : 'objectives' })}>
+          <span className="row">
+            <span className="grow">Objectif prioritaire</span>
+            {plan?.progress != null && <span>{plan.progress}&nbsp;%</span>}
           </span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
-      ) : main ? (
-        <button className="card objective-card" onClick={() => go({ name: 'objectives' })}>
-          <span className="banner-icon green">
-            <Target size={18} aria-hidden="true" />
-          </span>
-          <span className="grow">
-            <span className="label">Ton objectif principal</span>
-            <strong>{main.name}</strong>
-            <small className="muted">
-              {objectiveDetails(main)}
-              {objectives.length > 1 && ` · +${objectives.length - 1} autre${objectives.length > 2 ? 's' : ''}`}
-            </small>
-          </span>
-          <ChevronRight size={18} aria-hidden="true" />
+          <strong>{main.name}</strong>
+          {plan?.progress != null && (
+            <span className="goal-bar" aria-hidden="true">
+              <i style={{ width: `${plan.progress}%` }} />
+            </span>
+          )}
+          <small>{planSentence}</small>
         </button>
       ) : (
         <section className="card stack-sm">
@@ -145,25 +195,6 @@ export function Home({ app, data, ledger, go }: ViewProps) {
         </button>
       )}
 
-      {soon.length > 0 && (
-        <button className="card objective-card" onClick={() => go({ name: 'soon' })}>
-          <span className="banner-icon">
-            <CalendarDays size={18} aria-hidden="true" />
-          </span>
-          <span className="grow">
-            <span className="label">À venir cette semaine</span>
-            {soon.slice(0, 3).map((s) => (
-              <small key={s.id} className="due-line">
-                <b>{s.name}</b> · {dueLabel(s.next_due)} · {s.direction === 'out' ? '−' : '+'}
-                {money(s.amount)}
-              </small>
-            ))}
-            {soon.length > 3 && <small className="muted">et {soon.length - 3} autre(s)</small>}
-          </span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
-      )}
-
       <section className="stack-sm">
         <div className="house-title">
           <svg width="22" height="18" viewBox="0 0 44 26" fill="none" aria-hidden="true">
@@ -174,6 +205,9 @@ export function Home({ app, data, ledger, go }: ViewProps) {
             {ledger.rooms.length} room{ledger.rooms.length > 1 ? 's' : ''}
             {floors.length ? ` · ${floors.length} floor${floors.length > 1 ? 's' : ''}` : ''}
           </span>
+          <button className="icon-btn small soft" aria-label="Nouvelle room" onClick={() => go({ name: 'newRoom' })}>
+            <Plus size={18} />
+          </button>
         </div>
         <div className="tiles">
           {loneRooms.map((r) => (
@@ -208,6 +242,7 @@ export function Home({ app, data, ledger, go }: ViewProps) {
                 </span>
                 <span className="tile-body">
                   <strong>{f.name}</strong>
+                  <span>{money(s.free)}</span>
                   <span>
                     Floor · {s.rooms.length} room{s.rooms.length > 1 ? 's' : ''}
                   </span>
@@ -215,10 +250,6 @@ export function Home({ app, data, ledger, go }: ViewProps) {
               </button>
             );
           })}
-          <button className="tile add" onClick={() => go({ name: 'newRoom' })}>
-            <Plus size={22} aria-hidden="true" />
-            <span>Nouvelle room</span>
-          </button>
         </div>
       </section>
 

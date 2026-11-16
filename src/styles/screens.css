@@ -410,6 +410,111 @@
   font-size: 13px;
   color: var(--ink-2);
 }
+/* Home : À venir en lignes, avec la date en pastille (maquette A) */
+.due-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--ink);
+  min-height: 44px;
+}
+.due-row .grow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.due-row strong {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.due-row small {
+  font-size: 12px;
+}
+.due-row small.late {
+  color: #7a4a00;
+  font-weight: 600;
+}
+.due-row > b {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.date-pill {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 14px;
+  background: #e7f1fb;
+  color: #1f4f8a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.date-pill b {
+  font-size: 16px;
+  font-weight: 800;
+}
+.date-pill small {
+  font-size: 10px;
+  font-weight: 700;
+}
+.date-pill.late {
+  background: #fff1d6;
+  color: #7a4a00;
+}
+/* Home : objectif prioritaire en carte vert foncé */
+.goal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  text-align: left;
+  background: #0e5c4e;
+  color: #fff;
+  border-radius: 24px;
+  padding: 14px 16px;
+}
+.goal-card .row {
+  font-size: 12px;
+  font-weight: 600;
+  color: #bfe9da;
+}
+.goal-card strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+.goal-card small {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #e6f6f0;
+}
+.goal-bar {
+  height: 8px;
+  border-radius: 8px;
+  background: #2f7a6b;
+  overflow: hidden;
+}
+.goal-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  background: #8fe3c6;
+}
+.house-title .icon-btn {
+  color: var(--green);
+}
 .objective {
   gap: 8px;
 }

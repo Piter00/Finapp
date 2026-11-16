@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFinApp } from '@/hooks/useFinApp';
 import { frenchError } from '@/lib/errors';
 import { buildLedger } from '@/lib/treasury';
@@ -56,7 +56,12 @@ export default function FinApp() {
   }, [stack.length]);
   const replace = useCallback((next: Screen) => setStack((s) => [...s.slice(0, -1), next]), []);
 
+  // Un seul enregistrement à la fois : deux touchers rapides sur « Enregistrer » partent avant que le
+  // bouton ne soit désactivé au rendu suivant, et créaient l'opération en double.
+  const saving = useRef(false);
   const run = async (action: () => Promise<unknown>, success?: string) => {
+    if (saving.current) return false;
+    saving.current = true;
     try {
       await action();
       if (success) flash(success);
@@ -64,6 +69,8 @@ export default function FinApp() {
     } catch (err) {
       flash(frenchError(err));
       return false;
+    } finally {
+      saving.current = false;
     }
   };
 

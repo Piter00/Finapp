@@ -85,7 +85,9 @@ export function Clarify({ app, ledger, back, go, run }: ViewProps) {
                     <small className="muted">
                       {item.place.firstKnown
                         ? 'Première vérification : c’est ton solde de départ.'
-                        : `${item.amount > 0 ? 'Une entrée' : 'Une sortie'} oubliée ? Vérifié ${relativeDay(item.place.knownCheck!.checked_at)}.`}
+                        : item.place.afterEstimate
+                          ? `Ton solde de départ était estimé : l’écart le corrige. Vérifié ${relativeDay(item.place.knownCheck!.checked_at)}.`
+                          : `${item.amount > 0 ? 'Une entrée' : 'Une sortie'} oubliée ? Vérifié ${relativeDay(item.place.knownCheck!.checked_at)}.`}
                     </small>
                   </>
                 ) : (

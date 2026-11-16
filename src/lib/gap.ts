@@ -4,13 +4,15 @@ import type { MovementInput } from './types';
 
 /**
  * Range le reste d'un écart dans une room. Pour la toute première vérification d'un lieu, c'est un solde
- * de départ ; sinon une dépense (écart négatif) ou une entrée (écart positif) non identifiée.
+ * de départ ; juste après un solde estimé, une correction de ce solde de départ ; sinon une dépense (écart négatif) ou une entrée (écart positif) non identifiée.
  * Le mouvement est daté juste avant le contrôle : le solde vérifié ne bouge pas, la part de la room oui.
  */
 export function gapRest(p: PlaceState, roomId: string, amount: number): MovementInput {
   const at = justBefore(p.knownCheck!.checked_at);
   const movement = p.firstKnown
     ? blankMovement('opening', { occurred_at: at, source: 'gap', note: 'Solde de départ' })
-    : blankMovement(amount < 0 ? 'expense' : 'income', { occurred_at: at, source: 'gap', unidentified: true });
+    : p.afterEstimate
+      ? blankMovement('opening', { occurred_at: at, source: 'gap', note: 'Correction du solde de départ estimé' })
+      : blankMovement(amount < 0 ? 'expense' : 'income', { occurred_at: at, source: 'gap', unidentified: true });
   return { ...movement, entries: [{ place_id: p.place.id, room_id: roomId, amount }] };
 }

@@ -4,6 +4,26 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-16 — Claude (check-in front-end du lot 1)
+
+**Fait**
+
+- Comparaison écran par écran entre la maquette validée (direction A, `docs/LOT1_FONDATIONS.md`) et la prod après la PR #8, à partir du code et de deux captures iPhone de Pierre : `docs/CHECKIN_FRONT_LOT1.md`.
+- Home : ordre des blocs inversé (objectif avant À venir), À venir en bloc de texte sans pastille de date ni lieu, objectif sans progression ni plan, tuile « Nouvelle room » trop grande, floor sans son libre.
+- Room : bandeau surchargé (toutes les pastilles de lieux), « Fin de mois », dettes et budgets absents (lots 3 et 4).
+- Bugs trouvés : les entrées et sorties du mois comptent les écarts rangés ; un écart après un solde estimé devient une « entrée non identifiée » ; doublon d'écart rangé (double toucher probable).
+
+**Reste à faire**
+
+- Corrections faites dans la même PR après l'accord de Pierre (détail au §5 du check-in) : entrées et sorties du mois sans le non identifié, écart après un solde estimé rangé en correction du solde de départ, verrou contre les doubles enregistrements, bandeau de room à 3 lieux, Home réorganisée comme la maquette (À venir, objectif vert foncé avec plan, libre du floor, « + » pour une nouvelle room).
+- Pierre doit supprimer à la main le doublon « Entrée non identifiée +29 180 · Wave ».
+- « Paiement Wifi » est bien une entrée attendue (confirmé par Pierre) ; la Home marque désormais « à recevoir » et le montant en vert.
+- Règle validée par Pierre le 16 novembre : un écart à la première vérification après un solde estimé corrige le solde de départ.
+- Après la fusion de la PR #10 avant la #9 : conflit réglé, l'objectif « Sortir de mes dettes » garde la carte vert foncé et prend la progression réelle des dettes (`objectivePlan` accepte un avancement mesuré).
+- À tester sur iPhone avec son compte.
+
+---
+
 ## 2026-11-16 — Claude (module Dettes)
 
 Choix de Pierre : les dettes avant les rappels par notification. Commits ajoutés à la [PR #10](https://github.com/Piter00/Finapp/pull/10) (une seule branche autorisée pour la session).

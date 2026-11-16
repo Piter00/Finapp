@@ -14,7 +14,13 @@ export function RoomView({ app, ledger, data, go, back, id }: ViewProps & { id: 
   if (!room) return <p className="empty">Cette room n’existe plus.</p>;
   const free = ledger.roomFree.get(room.id) || 0;
   const month = roomMonth(ledger, room.id);
-  const byPlace = ledger.places.map((p) => ({ p, v: p.shares.get(room.id) || 0 })).filter((x) => x.v !== 0);
+  const byPlace = ledger.places
+    .map((p) => ({ p, v: p.shares.get(room.id) || 0 }))
+    .filter((x) => x.v !== 0)
+    .sort((a, b) => b.v - a.v);
+  // Le bandeau garde les trois lieux qui pèsent le plus ; le détail complet est dans Lieux.
+  const shownPlaces = byPlace.length > 4 ? byPlace.slice(0, 3) : byPlace;
+  const hiddenPlaces = byPlace.length - shownPlaces.length;
   const inPlaces = byPlace.reduce((n, x) => n + Math.max(0, x.v), 0);
   const verified = byPlace.filter((x) => x.p.fresh).reduce((n, x) => n + Math.max(0, x.v), 0);
   const floor = room.floor_id ? data.floors.find((f) => f.id === room.floor_id) : null;
@@ -51,11 +57,16 @@ export function RoomView({ app, ledger, data, go, back, id }: ViewProps & { id: 
           <strong className="figure xxl">{money(free)}</strong>
         </div>
         <div className="chips">
-          {byPlace.map((x) => (
+          {shownPlaces.map((x) => (
             <span key={x.p.place.id} className="chip glass">
               {x.p.place.name} {shortMoney(x.v)}
             </span>
           ))}
+          {hiddenPlaces > 0 && (
+            <button className="chip glass" onClick={() => go({ name: 'places' })}>
+              +{hiddenPlaces} autres lieux
+            </button>
+          )}
           {unplaced !== 0 && <span className="chip glass">Sans lieu {shortMoney(unplaced)}</span>}
           {inPlaces > 0 && <span className="chip glass">{Math.round((verified / inPlaces) * 100)}&nbsp;% vérifié</span>}
         </div>
@@ -72,6 +83,18 @@ export function RoomView({ app, ledger, data, go, back, id }: ViewProps & { id: 
             <strong className="figure md">{month.expense ? `−${shortMoney(month.expense)}` : '0'}&nbsp;F</strong>
           </div>
         </div>
+        {(month.unidentifiedIn > 0 || month.unidentifiedOut > 0) && (
+          <p className="muted small">
+            Non identifié ce mois, compté à part :{' '}
+            {[
+              month.unidentifiedIn > 0 && `+${money(month.unidentifiedIn)} d’entrées`,
+              month.unidentifiedOut > 0 && `−${money(month.unidentifiedOut)} de sorties`,
+            ]
+              .filter(Boolean)
+              .join(' et ')}
+            .
+          </p>
+        )}
 
         {ledger.rooms.length > 1 && (
           <button className="outline full" onClick={() => go({ name: 'transfer', mode: 'rooms', roomId: room.id })}>
