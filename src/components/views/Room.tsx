@@ -1,7 +1,8 @@
 'use client';
 
-import { ArrowLeftRight, ChevronLeft, Pencil } from 'lucide-react';
+import { ArrowLeftRight, CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus } from 'lucide-react';
 import { money, monthName, shortMoney } from '@/lib/format';
+import { activeSchedules, dueLabel, localDay, plannedUntil } from '@/lib/schedules';
 import { recentMovements, roomMonth } from '@/lib/treasury';
 import { Avatar } from '../ui';
 import { MovementList } from './MovementList';
@@ -24,6 +25,9 @@ export function RoomView({ app, ledger, data, go, back, id }: ViewProps & { id: 
   const verified = byPlace.filter((x) => x.p.fresh).reduce((n, x) => n + Math.max(0, x.v), 0);
   const floor = room.floor_id ? data.floors.find((f) => f.id === room.floor_id) : null;
   const unplaced = free - byPlace.reduce((n, x) => n + x.v, 0);
+  const schedules = activeSchedules(data.schedules).filter((s) => s.room_id === room.id);
+  const now = new Date();
+  const dueThisMonth = plannedUntil(schedules, localDay(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
 
   return (
     <div className="stack">
@@ -97,6 +101,44 @@ export function RoomView({ app, ledger, data, go, back, id }: ViewProps & { id: 
             <ArrowLeftRight size={18} aria-hidden="true" /> Déplacer de l’argent vers une autre room
           </button>
         )}
+
+        <section className="card stack-sm">
+          <div className="row">
+            <CalendarDays size={18} aria-hidden="true" />
+            <h2 className="grow">Échéances</h2>
+            <button
+              className="icon-btn small"
+              aria-label={`Ajouter une échéance à ${room.name}`}
+              onClick={() => go({ name: 'schedule', roomId: room.id })}
+            >
+              <Plus size={18} aria-hidden="true" />
+            </button>
+          </div>
+          {schedules.length ? (
+            <>
+              {schedules.slice(0, 4).map((s) => (
+                <button key={s.id} className="due-row" onClick={() => go({ name: 'schedule', editId: s.id })}>
+                  <span className="grow">
+                    <strong>{s.name}</strong>
+                    <small className="muted">{dueLabel(s.next_due)}</small>
+                  </span>
+                  <strong className={s.direction === 'in' ? 'green' : ''}>
+                    {s.direction === 'out' ? '−' : '+'}
+                    {money(s.amount)}
+                  </strong>
+                </button>
+              ))}
+              <button className="ghost small" onClick={() => go({ name: 'soon', roomId: room.id })}>
+                {dueThisMonth.out ? `${money(dueThisMonth.out)} à payer d’ici la fin du mois · ` : ''}Tout voir
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <p className="muted small">
+              Abonnements, loyer, factures de cette room : ajoute-les pour les voir arriver.
+            </p>
+          )}
+        </section>
 
         <h2>Dernières opérations</h2>
         <MovementList

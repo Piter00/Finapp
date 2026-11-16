@@ -202,7 +202,7 @@ const touches = (entriesOf: Map<string, Entry[]>, m: Movement, placeId: string) 
 
 /** Montant d'un mouvement tel que l'utilisateur l'a saisi (positif). */
 export function movementAmount(m: Movement, entries: Entry[]) {
-  if (m.kind === 'expense' || m.kind === 'income' || m.kind === 'opening')
+  if (m.kind === 'expense' || m.kind === 'income' || m.kind === 'opening' || m.kind === 'debt')
     return Math.abs(sum(entries.map((e) => e.amount)));
   return sum(entries.filter((e) => e.amount > 0).map((e) => e.amount));
 }
@@ -262,7 +262,7 @@ export function recentMovements(ledger: Ledger, roomId: string | null, limit = 8
 export function movementEffect(ledger: Ledger, m: Movement, roomId: string | null) {
   const entries = ledger.entriesOf.get(m.id) || [];
   if (roomId) return sum(entries.filter((e) => e.room_id === roomId).map((e) => e.amount));
-  if (m.kind === 'expense' || m.kind === 'income') return sum(entries.map((e) => e.amount));
+  if (m.kind === 'expense' || m.kind === 'income' || m.kind === 'debt') return sum(entries.map((e) => e.amount));
   return 0;
 }
 

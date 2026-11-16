@@ -1,7 +1,8 @@
+import { debtMovement } from './debts';
 import { blankMovement, opening, placeTransfer, roomTransfer } from './movements';
 import { uid } from './format';
 import { localDay } from './schedules';
-import type { BalanceCheck, Data, Entry, Floor, MovementInput, Place, Room, Schedule } from './types';
+import type { BalanceCheck, Data, Debt, Entry, Floor, MovementInput, Place, Room, Schedule } from './types';
 
 const DAY = 86_400_000;
 const ago = (days: number, hours = 0) => new Date(Date.now() - days * DAY - hours * 3_600_000).toISOString();
@@ -134,6 +135,36 @@ export function createDemoData(): Data {
   // Prêt de Kora à Lino, dans le floor.
   items.push(...roomTransfer({ kind: 'room_loan', from: kora.id, to: lino.id, placeId: banque.id, amount: 15_000 }));
 
+  // Dettes : la moto avancée par Moussa (déjà en partie remboursée), la tante, et un client qui doit à l'agence.
+  const debt = (
+    direction: Debt['direction'],
+    name: string,
+    reason: string,
+    amount: number,
+    position: number,
+    extra: Partial<Debt> = {},
+  ): Debt => ({
+    id: uid(),
+    direction,
+    name,
+    reason,
+    amount,
+    amount_estimated: false,
+    room_id: perso.id,
+    due_date: null,
+    position,
+    note: '',
+    settled_at: null,
+    archived_at: null,
+    ...extra,
+  });
+  const debts = [
+    debt('owe', 'Moussa', 'Avance pour la moto', 200_000, 0, { due_date: localDay(new Date(Date.now() + 45 * DAY)) }),
+    debt('owe', 'Tante Mariam', 'Frais d’hôpital', 60_000, 1),
+    debt('owed', 'Client Bamba', 'Facture du site', 80_000, 0, { room_id: agence.id }),
+  ];
+  items.push(debtMovement({ debt: debts[0], amount: 50_000, placeId: wave.id, roomId: perso.id, at: ago(10) }));
+
   const { movements, entries } = splitInputs(items);
   // Prochaine date d'une échéance mensuelle tombant le jour `day`.
   const schedule = (
@@ -215,7 +246,12 @@ export function createDemoData(): Data {
       schedule('Loyer', 'out', 75_000, 'monthly', 5, perso.id, wave.id, 'Logement'),
       schedule('Canal+', 'out', 10_000, 'monthly', 12, perso.id, om.id, 'Abonnements'),
       schedule('Versement de l’Agence', 'in', 100_000, 'monthly', 28, perso.id, banque.id, 'Salaire'),
+      {
+        ...schedule('Remboursement Moussa', 'out', 25_000, 'monthly', 15, perso.id, wave.id, 'Dettes'),
+        debt_id: debts[0].id,
+      },
     ],
+    debts,
   };
 
   // Vérifications récentes : Wave vérifié hier (une entrée oubliée de 15 500 F), Banque lundi, carte ce matin.

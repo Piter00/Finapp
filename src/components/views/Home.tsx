@@ -1,11 +1,13 @@
 'use client';
 
-import { AlertCircle, CheckCircle2, ChevronRight, Plus } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronRight, HandCoins, Plus } from 'lucide-react';
+import { debtTotals } from '@/lib/debts';
 import { greeting, money, relativeDay, tint } from '@/lib/format';
 import { activeObjectives, activeSchedules, daysUntil, dueLabel } from '@/lib/schedules';
 import { objectivePlan, type ObjectivePlan } from '@/lib/objectives';
 import { floorSummary } from '@/lib/treasury';
 import type { Objective } from '@/lib/types';
+import { DebtProgress } from './Debts';
 import { objectiveDetails } from './Objectives';
 import { Avatar } from '../ui';
 import type { ViewProps } from './types';
@@ -39,8 +41,15 @@ export function Home({ app, data, ledger, go }: ViewProps) {
   const unknown = ledger.places.filter((p) => p.balance === null).length;
   const objectives = activeObjectives(data.objectives);
   const main = objectives[0];
+  const debts = debtTotals(data, 'owe');
+  // L'objectif « Sortir de mes dettes » suit le reste réel des dettes notées.
+  const debtGoal = main?.kind === 'debts' && debts.total > 0;
   const soon = activeSchedules(data.schedules).filter((s) => daysUntil(s.next_due) <= 7);
-  const plan = main ? objectivePlan(main, ledger) : null;
+  const plan = main
+    ? debtGoal
+      ? objectivePlan(main, ledger, new Date(), { done: debts.paid, total: debts.total })
+      : objectivePlan(main, ledger)
+    : null;
   const others =
     objectives.length > 1 ? ` +${objectives.length - 1} autre${objectives.length > 2 ? 's' : ''} objectif.` : '';
   const planSentence = main && plan ? planText(main, plan) + others : '';
@@ -149,7 +158,7 @@ export function Home({ app, data, ledger, go }: ViewProps) {
       )}
 
       {main ? (
-        <button className="goal-card" onClick={() => go({ name: 'objectives' })}>
+        <button className="goal-card" onClick={() => go({ name: debtGoal ? 'debts' : 'objectives' })}>
           <span className="row">
             <span className="grow">Objectif prioritaire</span>
             {plan?.progress != null && <span>{plan.progress}&nbsp;%</span>}
@@ -170,6 +179,20 @@ export function Home({ app, data, ledger, go }: ViewProps) {
             Choisir mon objectif
           </button>
         </section>
+      )}
+
+      {!debtGoal && debts.left > 0 && (
+        <button className="card objective-card" onClick={() => go({ name: 'debts' })}>
+          <span className="banner-icon">
+            <HandCoins size={18} aria-hidden="true" />
+          </span>
+          <span className="grow">
+            <span className="label">Tes dettes</span>
+            <strong>Reste {money(debts.left)}</strong>
+            <DebtProgress paid={debts.paid} total={debts.total} />
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
       )}
 
       <section className="stack-sm">

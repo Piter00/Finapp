@@ -73,7 +73,8 @@ export type MovementKind =
   | 'room_payment'
   | 'room_loan'
   | 'room_repayment'
-  | 'opening';
+  | 'opening'
+  | 'debt';
 
 export type Movement = {
   id: string;
@@ -90,6 +91,8 @@ export type Movement = {
   fees_answer: 'yes' | 'no' | 'unknown' | null;
   for_room_id: string | null;
   group_id: string | null;
+  /** Dette ou créance concernée (mouvements de genre `debt`). */
+  debt_id?: string | null;
   created_at?: string;
 };
 
@@ -132,7 +135,26 @@ export type Schedule = {
   /** Prochaine date, au format AAAA-MM-JJ. */
   next_due: string;
   ends_on: string | null;
+  /** Dette remboursée par cette échéance : la payer réduit le reste de la dette. */
+  debt_id?: string | null;
   archived_at: string | null;
+};
+
+/** Dette (je dois) ou créance (on me doit). Le reste est calculé à partir des mouvements liés. */
+export type Debt = {
+  id: string;
+  direction: 'owe' | 'owed';
+  name: string;
+  reason: string;
+  amount: number;
+  amount_estimated: boolean;
+  room_id: string | null;
+  due_date: string | null;
+  position: number;
+  note: string;
+  settled_at: string | null;
+  archived_at: string | null;
+  created_at?: string;
 };
 
 export type Data = {
@@ -147,6 +169,7 @@ export type Data = {
   entries: Entry[];
   objectives: Objective[];
   schedules: Schedule[];
+  debts: Debt[];
 };
 
 /** Une écriture à enregistrer (sans identifiant ni mouvement : ils sont ajoutés à l'enregistrement). */
@@ -163,7 +186,8 @@ export type SimpleTable =
   | 'place_fee_rules'
   | 'people'
   | 'objectives'
-  | 'schedules';
+  | 'schedules'
+  | 'debts';
 
 /** Clé de `Data` correspondant à une table simple. */
 export const dataKey = {
@@ -175,4 +199,5 @@ export const dataKey = {
   people: 'people',
   objectives: 'objectives',
   schedules: 'schedules',
+  debts: 'debts',
 } as const satisfies Record<SimpleTable, keyof Data>;

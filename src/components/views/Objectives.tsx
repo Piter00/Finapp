@@ -1,10 +1,12 @@
 'use client';
 
-import { ArrowDown, ArrowUp, Plus, Star } from 'lucide-react';
+import { ArrowDown, ArrowUp, HandCoins, Plus, Star } from 'lucide-react';
+import { debtTotals } from '@/lib/debts';
 import { money } from '@/lib/format';
 import { activeObjectives, objectiveKinds } from '@/lib/schedules';
 import type { Objective } from '@/lib/types';
 import { ScreenHeader } from '../ui';
+import { DebtProgress } from './Debts';
 import type { ViewProps } from './types';
 
 /** Résumé d'un objectif : montant visé et date, quand ils sont connus. */
@@ -21,6 +23,7 @@ export function objectiveDetails(o: Objective) {
 /** Mes objectifs, par ordre de priorité : le premier est l'objectif principal. */
 export function Objectives({ app, data, go, back, run }: ViewProps) {
   const list = activeObjectives(data.objectives);
+  const debts = debtTotals(data, 'owe');
   const done = data.objectives.filter((o) => o.achieved_at && !o.archived_at);
 
   /** Échange deux objectifs voisins puis renumérote toute la liste. */
@@ -53,7 +56,16 @@ export function Objectives({ app, data, go, back, run }: ViewProps) {
               </span>
             )}
             <strong>{o.name}</strong>
-            <span className="muted small">{objectiveDetails(o)}</span>
+            {o.kind === 'debts' && debts.total > 0 ? (
+              <>
+                <span className="muted small">
+                  Reste {money(debts.left)} sur {money(debts.total)}
+                </span>
+                <DebtProgress paid={debts.paid} total={debts.total} />
+              </>
+            ) : (
+              <span className="muted small">{objectiveDetails(o)}</span>
+            )}
           </button>
           <div className="reorder">
             <button
@@ -78,6 +90,13 @@ export function Objectives({ app, data, go, back, run }: ViewProps) {
 
       {list.length === 0 && (
         <p className="empty">Pas encore d’objectif. Qu’est-ce qui compte pour toi en ce moment ?</p>
+      )}
+
+      {list.some((o) => o.kind === 'debts') && (
+        <button className="outline full" onClick={() => go({ name: 'debts' })}>
+          <HandCoins size={18} aria-hidden="true" />{' '}
+          {debts.total > 0 ? 'Voir le détail de mes dettes' : 'Noter mes dettes une par une'}
+        </button>
       )}
 
       <button className="outline full" onClick={() => go({ name: 'objective' })}>

@@ -12,6 +12,8 @@ import { Toast } from './ui';
 import { Clarify } from './views/Clarify';
 import { Complete } from './views/Complete';
 import { FloorView } from './views/Floor';
+import { DebtEdit } from './views/DebtEdit';
+import { Debts } from './views/Debts';
 import { Home } from './views/Home';
 import { Learn } from './views/Learn';
 import { NewPlace } from './views/NewPlace';
@@ -166,11 +168,13 @@ export default function FinApp() {
         {screen.name === 'newRoom' && <NewRoom {...props} floorId={screen.floorId} editId={screen.editId} />}
         {screen.name === 'newPlace' && <NewPlace {...props} editId={screen.editId} />}
         {screen.name === 'learn' && <Learn />}
-        {screen.name === 'soon' && <Soon {...props} />}
+        {screen.name === 'soon' && <Soon {...props} roomId={screen.roomId} />}
         {screen.name === 'profile' && <Profile {...props} />}
         {screen.name === 'objectives' && <Objectives {...props} />}
         {screen.name === 'objective' && <ObjectiveEdit {...props} editId={screen.editId} />}
-        {screen.name === 'schedule' && <ScheduleEdit {...props} editId={screen.editId} />}
+        {screen.name === 'debts' && <Debts {...props} direction={screen.direction} />}
+        {screen.name === 'debt' && <DebtEdit {...props} editId={screen.editId} direction={screen.direction} />}
+        {screen.name === 'schedule' && <ScheduleEdit {...props} editId={screen.editId} roomId={screen.roomId} />}
       </main>
       {withNav && (
         <BottomNav
