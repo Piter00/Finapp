@@ -4,6 +4,21 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-16 — Claude (check-in front-end du lot 1)
+
+**Fait**
+
+- Comparaison écran par écran entre la maquette validée (direction A, `docs/LOT1_FONDATIONS.md`) et la prod après la PR #8, à partir du code et de deux captures iPhone de Pierre : `docs/CHECKIN_FRONT_LOT1.md`.
+- Home : ordre des blocs inversé (objectif avant À venir), À venir en bloc de texte sans pastille de date ni lieu, objectif sans progression ni plan, tuile « Nouvelle room » trop grande, floor sans son libre.
+- Room : bandeau surchargé (toutes les pastilles de lieux), « Fin de mois », dettes et budgets absents (lots 3 et 4).
+- Bugs trouvés : les entrées et sorties du mois comptent les écarts rangés ; un écart après un solde estimé devient une « entrée non identifiée » ; doublon d'écart rangé (double toucher probable) ; une échéance « Paiement Wifi » enregistrée comme entrée.
+
+**Reste à faire**
+
+- Corrections listées au §4 du check-in, après l'accord de Pierre.
+
+---
+
 ## 2026-11-16 — Claude (retours du test mobile : lieux, objectifs, échéances, photo)
 
 Une seule branche et une seule PR pour les six retours ([PR #8](https://github.com/Piter00/Finapp/pull/8)), avec un commit par sujet (contrainte de la session : une seule branche autorisée).
