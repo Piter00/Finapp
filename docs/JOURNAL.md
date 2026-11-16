@@ -26,11 +26,11 @@ Choix de Pierre : les dettes avant les rappels par notification. Commits ajouté
 
 **Non vérifié**
 
-- Pas testé avec un vrai compte Supabase : la migration doit d'abord être appliquée en production (avant la fusion, sinon le chargement échoue sur la table `debts`).
+- Migration appliquée en production le 16/11 (accord de Pierre, SQL Editor) et vérifiée (RLS, 4 politiques, colonnes `debt_id`, genre `debt`, `save_movements`, données existantes intactes). Parcours pas encore testé avec le vrai compte de Pierre.
 
 **Reste à faire**
 
-- Appliquer la migration en production avec l'accord de Pierre, puis fusionner.
+- Fusionner la PR #10, puis tester avec le vrai compte.
 - Rappels d'échéances par notification (Web Push).
 - Plus tard : messages WhatsApp de rappel, dettes avec une personne de la liste `people`.
 
