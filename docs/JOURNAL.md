@@ -4,6 +4,28 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-17 — Claude (corriger un solde mal saisi)
+
+**Question de Pierre** : « pour Espèces, j'avais noté 10 000 F, et en fait c'est 5 000 F ou 15 000 F, mais l'écart n'est pas dû à une transaction ». Avant, l'app ne proposait que de ranger cet écart en dépense ou entrée non identifiée, ce qui faussait les chiffres du mois.
+
+**Décision de Pierre** (17 novembre) : faire les deux corrections proposées. PR posée sur la PR #12 (« Erreur de saisie avant »), à fusionner après elle.
+
+**Fait**
+
+- `src/lib/corrections.ts` : un mouvement daté une seconde avant un contrôle lui est « attaché » (solde de départ de la création du lieu, de la première vérification, correction d'un solde estimé, ou ce qui a été rangé pour l'écart). Changer l'un change l'autre du même montant, sinon un faux écart apparaît. Aperçu de l'effet avant d'enregistrer (`previewCorrection`).
+- Écran « Corriger le solde de départ » (`FixBalance.tsx`) : depuis « Ranger un écart » (« Mon solde de départ était faux », montant proposé = celui qui annule l'écart) et depuis « Modifier le lieu ». Le solde de départ change ; ce n'est ni une dépense ni une entrée. Si le lieu n'a pas été revérifié, son solde suit (10 000 → 5 000) ; sinon l'écart disparaît.
+- Écran « Corriger ce contrôle » : depuis « Ranger un écart » (« J'ai mal tapé le solde vérifié »), l'écran du premier solde et la fin de « Vérifier un solde ». Changer le montant ou supprimer le contrôle (impossible s'il est le seul solde connu du lieu). Ce qui avait été rangé pour l'ancien écart est retiré et listé avant.
+- Modifier un « Solde de départ » depuis la liste des opérations (ajouté par la PR #12) fait aussi suivre son contrôle attaché.
+- `useFinApp.applyCorrection` : mouvements puis contrôles. Pas de migration (tables et droits existants).
+- Testé en démo (Chromium, 400 px et 1 280 px, aucune erreur console) : lieu créé à 10 000 puis corrigé à 5 000 → solde 5 000 sans écart ; Carte prépayée vérifiée à 9 000 → « Mon solde de départ était faux » propose 4 000 → « Rien à ranger » ; Espèces vérifiée à 5 000 par erreur → corrigé à 12 500 → vérifié, sans écart ; contrôle à 4 000 supprimé → lieu juste.
+
+**Non vérifié**
+
+- Avec un vrai compte Supabase (les écritures passent par `save_movements` et des mises à jour de `balance_checks`, déjà autorisées par la RLS). Les deux écritures ne sont pas dans une seule transaction : si la seconde échoue, un écart apparaît et il suffit de recommencer.
+- Sur iPhone.
+
+---
+
 ## 2026-11-17 — Claude (corrections après le test du 17 novembre)
 
 **Demandes de Pierre** (plan validé avant le code) : voir et corriger toutes les opérations depuis la Home, voir facilement les prêts entre rooms avec leur motif, afficher la dette dans le solde d'une room qui a emprunté, bouton Retour de « Modifier le lieu », et une option « erreur de saisie » pour les écarts.

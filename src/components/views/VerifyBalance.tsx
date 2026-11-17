@@ -10,7 +10,7 @@ import type { ViewProps } from './types';
 export function VerifyBalance({ app, ledger, back, replace, run, placeId }: ViewProps & { placeId: string }) {
   const state = ledger.placeById.get(placeId);
   const [amount, setAmount] = useState('');
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (!state) return <p className="empty">Ce lieu n’existe plus.</p>;
   const { place } = state;
@@ -20,17 +20,18 @@ export function VerifyBalance({ app, ledger, back, replace, run, placeId }: View
 
   const confirm = async () => {
     setBusy(true);
-    const ok = await run(() =>
-      app.insertRow('balance_checks', {
+    let id: string | null = null;
+    const ok = await run(async () => {
+      ({ id } = await app.insertRow('balance_checks', {
         place_id: place.id,
         status: 'verified',
         amount: value,
         computed_amount: expected,
         checked_at: new Date().toISOString(),
-      }),
-    );
+      }));
+    });
     setBusy(false);
-    if (ok) setDone(true);
+    if (ok) setDone(id);
   };
 
   if (done) {
@@ -58,6 +59,11 @@ export function VerifyBalance({ app, ledger, back, replace, run, placeId }: View
           <button type="button" className={gap !== 0 ? 'ghost full' : 'primary full'} onClick={back}>
             {gap !== 0 ? 'Plus tard' : 'Terminé'}
           </button>
+          {gap !== 0 && (
+            <button type="button" className="ghost full" onClick={() => replace({ name: 'fixCheck', checkId: done })}>
+              J’ai mal tapé le solde
+            </button>
+          )}
         </div>
       </div>
     );

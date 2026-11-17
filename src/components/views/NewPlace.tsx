@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Archive, Trash2 } from 'lucide-react';
+import { Archive, PencilLine, Trash2 } from 'lucide-react';
 import { palette, placeKindLabels } from '@/lib/constants';
+import { startOf } from '@/lib/corrections';
 import { money } from '@/lib/format';
 import { opening } from '@/lib/movements';
 import type { CheckStatus, Place, PlaceKind } from '@/lib/types';
@@ -72,6 +73,7 @@ export function NewPlace({ app, data, ledger, go, back, run, editId }: ViewProps
 
   const archived = !!editing?.place.archived_at;
   const balance = editing?.balance ?? null;
+  const start = editing ? startOf(ledger, editing.place.id) : null;
   const operations = editing
     ? new Set(data.entries.filter((e) => e.place_id === editing.place.id).map((e) => e.movement_id)).size
     : 0;
@@ -197,6 +199,18 @@ export function NewPlace({ app, data, ledger, go, back, run, editId }: ViewProps
           {editing ? 'Enregistrer' : 'Ajouter le lieu'}
         </button>
       </form>
+
+      {editing && !archived && start !== null && (
+        <section className="card stack-sm">
+          <h2>Solde de départ</h2>
+          <p className="muted small">
+            Tu as noté {money(start)} au départ. Un montant mal tapé se corrige ici, sans dépense ni entrée.
+          </p>
+          <button type="button" className="outline" onClick={() => go({ name: 'fixStart', placeId: editing.place.id })}>
+            <PencilLine size={16} aria-hidden="true" /> Corriger le solde de départ
+          </button>
+        </section>
+      )}
 
       {editing && (
         <section className="card stack-sm">
