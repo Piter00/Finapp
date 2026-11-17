@@ -20,7 +20,12 @@ export function Learn() {
       </p>
       {lessons.map((l, i) => (
         <section key={l.title} className="card stack-xs">
-          <button className="lesson-head" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
+          <button
+            type="button"
+            className="lesson-head"
+            aria-expanded={open === i}
+            onClick={() => setOpen(open === i ? null : i)}
+          >
             <span className="grow">
               <small className="label">
                 {l.tag} · {l.minutes} min

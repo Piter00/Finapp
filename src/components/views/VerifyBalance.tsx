@@ -51,11 +51,11 @@ export function VerifyBalance({ app, ledger, back, replace, run, placeId }: View
                 : `L’écart de ${money(Math.abs(gap))} est dans « à clarifier ». Rien n’est caché.`}
           </p>
           {gap !== 0 && (
-            <button className="primary full" onClick={() => replace({ name: 'gap', placeId: place.id })}>
+            <button type="button" className="primary full" onClick={() => replace({ name: 'gap', placeId: place.id })}>
               {state.firstKnown ? 'Ranger ce solde' : 'Ranger l’écart maintenant'}
             </button>
           )}
-          <button className={gap !== 0 ? 'ghost full' : 'primary full'} onClick={back}>
+          <button type="button" className={gap !== 0 ? 'ghost full' : 'primary full'} onClick={back}>
             {gap !== 0 ? 'Plus tard' : 'Terminé'}
           </button>
         </div>
@@ -101,7 +101,7 @@ export function VerifyBalance({ app, ledger, back, replace, run, placeId }: View
         {text && <span>{text}</span>}
       </div>
       <Keypad value={amount} onChange={setAmount} />
-      <button className="primary full big" onClick={confirm} disabled={busy || amount === ''}>
+      <button type="button" className="primary full big" onClick={confirm} disabled={busy || amount === ''}>
         C’est bien mon solde
       </button>
     </div>

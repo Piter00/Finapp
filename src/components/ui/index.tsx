@@ -44,7 +44,7 @@ export function ScreenHeader({
 }) {
   return (
     <header className="screen-header">
-      <button className="icon-btn" onClick={onBack} aria-label="Retour">
+      <button type="button" className="icon-btn" onClick={onBack} aria-label="Retour">
         <ChevronLeft size={22} />
       </button>
       <div className="grow">
@@ -105,8 +105,8 @@ export function Chips<T extends string>({
         const on = o.value === value;
         return (
           <button
-            key={o.value}
             type="button"
+            key={o.value}
             className={on ? 'chip on' : 'chip'}
             aria-pressed={on}
             onClick={() => onChange(on && allowNone ? null : o.value)}
@@ -135,8 +135,8 @@ export function Segmented<T extends string>({
     <div className="segmented" role="group" aria-label={label}>
       {options.map((o) => (
         <button
-          key={o.value}
           type="button"
+          key={o.value}
           className={o.value === value ? 'on' : ''}
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}

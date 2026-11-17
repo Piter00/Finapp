@@ -184,13 +184,13 @@ export function ScheduleEdit({
             />
           </div>
         )}
-        <button className="primary full big" disabled={busy || !name.trim() || !Number(amount) || !due}>
+        <button type="submit" className="primary full big" disabled={busy || !name.trim() || !Number(amount) || !due}>
           {editing ? 'Enregistrer' : 'Ajouter l’échéance'}
         </button>
       </form>
       {editing &&
         (!confirmDelete ? (
-          <button className="ghost danger" onClick={() => setConfirmDelete(true)} disabled={busy}>
+          <button type="button" className="ghost danger" onClick={() => setConfirmDelete(true)} disabled={busy}>
             <Trash2 size={16} aria-hidden="true" /> Supprimer cette échéance
           </button>
         ) : (
@@ -198,10 +198,10 @@ export function ScheduleEdit({
             <strong>Supprimer « {editing.name} » ?</strong>
             <span>Les opérations déjà notées restent.</span>
             <div className="two">
-              <button className="outline small" onClick={() => setConfirmDelete(false)}>
+              <button type="button" className="outline small" onClick={() => setConfirmDelete(false)}>
                 Annuler
               </button>
-              <button className="primary small danger-btn" onClick={remove} disabled={busy}>
+              <button type="button" className="primary small danger-btn" onClick={remove} disabled={busy}>
                 Supprimer
               </button>
             </div>

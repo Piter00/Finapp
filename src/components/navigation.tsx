@@ -25,6 +25,7 @@ export function BottomNav({ current, onNavigate, onAdd, addLabel }: Props) {
       {tabs.map((tab) =>
         tab ? (
           <button
+            type="button"
             key={tab.label}
             className={tab.match.includes(current) ? 'on' : ''}
             aria-current={tab.match.includes(current) ? 'page' : undefined}
@@ -35,7 +36,7 @@ export function BottomNav({ current, onNavigate, onAdd, addLabel }: Props) {
           </button>
         ) : (
           <div key="add" className="add-slot">
-            <button className="add-btn" onClick={onAdd} aria-label={addLabel}>
+            <button type="button" className="add-btn" onClick={onAdd} aria-label={addLabel}>
               <Plus size={28} strokeWidth={2.6} aria-hidden="true" />
             </button>
           </div>

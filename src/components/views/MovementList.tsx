@@ -34,29 +34,32 @@ export function movementTitle(ledger: Ledger, m: Movement) {
   return m.note || m.category || `${kindLabels[m.kind]} de ${money(movementAmount(m, entries))}`;
 }
 
-/** Liste d'opérations, avec le badge « à compléter ». Toucher une ligne ouvre l'écran Compléter. */
+/** Liste d'opérations, avec le badge « à compléter ». Toucher une ligne ouvre l'opération pour la modifier. */
 export function MovementList({
   ledger,
   movements,
   roomId,
   onOpen,
+  empty = 'Aucune opération pour l’instant. Touche + pour en noter une.',
 }: {
   ledger: Ledger;
   movements: Movement[];
   roomId: string | null;
   onOpen: (id: string) => void;
+  empty?: string;
 }) {
-  if (!movements.length) return <p className="empty">Aucune opération pour l’instant. Touche + pour en noter une.</p>;
+  if (!movements.length) return <p className="empty">{empty}</p>;
   return (
     <ul className="card list">
       {movements.map((m) => {
         const entries = ledger.entriesOf.get(m.id) || [];
         const missing = m.kind === 'expense' || m.kind === 'income' ? missingFields(m, entries) : [];
         const effect = movementEffect(ledger, m, roomId);
+        const between = m.kind === 'room_loan' || m.kind === 'room_repayment' || m.kind === 'room_payment';
         const placeName = entries[0]?.place_id ? ledger.placeById.get(entries[0].place_id)?.place.name : null;
         return (
           <li key={m.id}>
-            <button onClick={() => onOpen(m.id)}>
+            <button type="button" onClick={() => onOpen(m.id)}>
               <span className="grow">
                 <strong>{movementTitle(ledger, m)}</strong>
                 {missing.length ? (
@@ -67,7 +70,8 @@ export function MovementList({
                   <small>
                     {relativeDay(m.occurred_at)}
                     {placeName && m.kind !== 'place_transfer' ? ` · ${placeName}` : ''}
-                    {m.kind === 'place_transfer' ? ` · ${money(movementAmount(m, entries))}` : ''}
+                    {effect === 0 ? ` · ${money(movementAmount(m, entries))}` : ''}
+                    {between && m.note ? ` · ${m.note}` : ''}
                   </small>
                 )}
               </span>

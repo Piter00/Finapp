@@ -77,27 +77,27 @@ export function ObjectiveEdit({ app, data, ledger, back, run, editId }: ViewProp
     <div className="stack">
       <ScreenHeader title={editing ? 'Modifier l’objectif' : 'Nouvel objectif'} onBack={back} />
       <ObjectiveFields draft={draft} onChange={setDraft} />
-      <button className="primary full big" onClick={save} disabled={busy || !draft.kind}>
+      <button type="button" className="primary full big" onClick={save} disabled={busy || !draft.kind}>
         {editing ? 'Enregistrer' : 'Ajouter cet objectif'}
       </button>
       {editing && (
         <section className="card stack-sm">
-          <button className="outline" onClick={toggleAchieved} disabled={busy}>
+          <button type="button" className="outline" onClick={toggleAchieved} disabled={busy}>
             <CheckCircle2 size={16} aria-hidden="true" />{' '}
             {editing.achieved_at ? 'Remettre en cours' : 'Je l’ai atteint'}
           </button>
           {!confirmDelete ? (
-            <button className="ghost danger" onClick={() => setConfirmDelete(true)} disabled={busy}>
+            <button type="button" className="ghost danger" onClick={() => setConfirmDelete(true)} disabled={busy}>
               <Trash2 size={16} aria-hidden="true" /> Supprimer cet objectif
             </button>
           ) : (
             <div className="note-card danger-card stack-sm" role="alert">
               <strong>Supprimer « {editing.name} » ?</strong>
               <div className="two">
-                <button className="outline small" onClick={() => setConfirmDelete(false)}>
+                <button type="button" className="outline small" onClick={() => setConfirmDelete(false)}>
                   Annuler
                 </button>
-                <button className="primary small danger-btn" onClick={remove} disabled={busy}>
+                <button type="button" className="primary small danger-btn" onClick={remove} disabled={busy}>
                   Supprimer
                 </button>
               </div>

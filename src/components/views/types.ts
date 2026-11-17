@@ -10,7 +10,18 @@ export type Screen =
   | { name: 'room'; id: string }
   | { name: 'floor'; id: string }
   | { name: 'complete'; id: string }
-  | { name: 'transfer'; mode: 'places' | 'rooms'; from?: string; roomId?: string }
+  | {
+      name: 'transfer';
+      mode: 'places' | 'rooms';
+      from?: string;
+      roomId?: string;
+      /** Entre rooms : room qui reçoit, nature et montant proposés (pour « Rembourser »). */
+      to?: string;
+      kind?: 'room_payment' | 'room_repayment' | 'room_loan';
+      amount?: number;
+    }
+  | { name: 'operations'; roomId?: string; placeId?: string }
+  | { name: 'roomLoans' }
   | { name: 'verify'; placeId: string }
   | { name: 'gap'; placeId: string }
   | { name: 'newRoom'; floorId?: string; editId?: string }
@@ -36,6 +47,8 @@ export const tabScreens: Screen['name'][] = [
   'profile',
   'objectives',
   'debts',
+  'operations',
+  'roomLoans',
 ];
 
 export type ViewProps = {

@@ -18,8 +18,10 @@ import { Home } from './views/Home';
 import { Learn } from './views/Learn';
 import { NewPlace } from './views/NewPlace';
 import { NewRoom } from './views/NewRoom';
+import { Operations } from './views/Operations';
 import { Places } from './views/Places';
 import { Profile } from './views/Profile';
+import { RoomLoans } from './views/RoomLoans';
 import { RoomView } from './views/Room';
 import { SortGap } from './views/SortGap';
 import { Soon } from './views/Soon';
@@ -92,10 +94,10 @@ export default function FinApp() {
           <p className="muted">
             Tu es toujours connecté, mais FinApp n’arrive pas à joindre le serveur. Vérifie ton réseau puis réessaie.
           </p>
-          <button className="primary full big" onClick={app.retrySession}>
+          <button type="button" className="primary full big" onClick={app.retrySession}>
             Réessayer
           </button>
-          <button className="ghost full" onClick={app.signout}>
+          <button type="button" className="ghost full" onClick={app.signout}>
             Me déconnecter
           </button>
         </div>
@@ -110,10 +112,10 @@ export default function FinApp() {
           <div className="auth-card">
             <h2>On n’a pas pu charger ta maison</h2>
             <p className="muted">{app.loadError}</p>
-            <button className="primary full big" onClick={app.reload}>
+            <button type="button" className="primary full big" onClick={app.reload}>
               Réessayer
             </button>
-            <button className="ghost full" onClick={app.signout}>
+            <button type="button" className="ghost full" onClick={app.signout}>
               Me déconnecter
             </button>
           </div>
@@ -167,6 +169,8 @@ export default function FinApp() {
         {screen.name === 'gap' && <SortGap {...props} placeId={screen.placeId} />}
         {screen.name === 'newRoom' && <NewRoom {...props} floorId={screen.floorId} editId={screen.editId} />}
         {screen.name === 'newPlace' && <NewPlace {...props} editId={screen.editId} />}
+        {screen.name === 'operations' && <Operations {...props} roomId={screen.roomId} placeId={screen.placeId} />}
+        {screen.name === 'roomLoans' && <RoomLoans {...props} />}
         {screen.name === 'learn' && <Learn />}
         {screen.name === 'soon' && <Soon {...props} roomId={screen.roomId} />}
         {screen.name === 'profile' && <Profile {...props} />}

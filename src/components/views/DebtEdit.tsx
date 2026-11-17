@@ -194,7 +194,7 @@ export function DebtEdit({
             )}
           </>
         )}
-        <button className="primary full big" disabled={busy || !valid}>
+        <button type="submit" className="primary full big" disabled={busy || !valid}>
           {editing ? 'Enregistrer' : owe ? 'Ajouter la dette' : 'Ajouter la créance'}
         </button>
       </form>
@@ -211,7 +211,7 @@ export function DebtEdit({
             const value = entries.reduce((n, e) => n + e.amount, 0);
             const place = entries[0]?.place_id ? ledger.placeById.get(entries[0].place_id)?.place.name : null;
             return (
-              <button key={m.id} className="due-row" onClick={() => go({ name: 'complete', id: m.id })}>
+              <button type="button" key={m.id} className="due-row" onClick={() => go({ name: 'complete', id: m.id })}>
                 <span className="grow">
                   {relativeDay(m.occurred_at)}
                   {place ? ` · ${place}` : ''}
@@ -227,7 +227,7 @@ export function DebtEdit({
       )}
 
       {editing && (
-        <button className="outline" onClick={toggleSettled} disabled={busy}>
+        <button type="button" className="outline" onClick={toggleSettled} disabled={busy}>
           <CheckCircle2 size={16} aria-hidden="true" />{' '}
           {editing.settled_at ? 'Remettre en cours' : 'Marquer comme soldée'}
         </button>
@@ -235,7 +235,7 @@ export function DebtEdit({
 
       {editing &&
         (!confirmDelete ? (
-          <button className="ghost danger" onClick={() => setConfirmDelete(true)} disabled={busy}>
+          <button type="button" className="ghost danger" onClick={() => setConfirmDelete(true)} disabled={busy}>
             <Trash2 size={16} aria-hidden="true" /> Supprimer {kindWord}
           </button>
         ) : (
@@ -243,10 +243,10 @@ export function DebtEdit({
             <strong>Supprimer « {editing.name} » ?</strong>
             <span>Les remboursements déjà notés restent dans tes opérations.</span>
             <div className="two">
-              <button className="outline small" onClick={() => setConfirmDelete(false)}>
+              <button type="button" className="outline small" onClick={() => setConfirmDelete(false)}>
                 Annuler
               </button>
-              <button className="primary small danger-btn" onClick={remove} disabled={busy}>
+              <button type="button" className="primary small danger-btn" onClick={remove} disabled={busy}>
                 Supprimer
               </button>
             </div>

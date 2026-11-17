@@ -31,8 +31,8 @@ export function ObjectiveFields({
       <div className="stack-sm" role="group" aria-label="Type d’objectif">
         {objectiveKinds.map((k) => (
           <button
-            key={k.kind}
             type="button"
+            key={k.kind}
             className={draft.kind === k.kind ? 'option on' : 'option'}
             aria-pressed={draft.kind === k.kind}
             onClick={() => {

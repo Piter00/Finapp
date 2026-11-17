@@ -58,7 +58,7 @@ export function Clarify({ app, ledger, back, go, run }: ViewProps) {
       {undo && (
         <div className="undo" role="status">
           <span className="grow">{undo.label}</span>
-          <button className="link" onClick={cancel}>
+          <button type="button" className="link" onClick={cancel}>
             Annuler
           </button>
         </div>
@@ -107,18 +107,22 @@ export function Clarify({ app, ledger, back, go, run }: ViewProps) {
             </div>
             <div className="chips">
               {ledger.rooms.map((r) => (
-                <button key={r.id} className="chip" onClick={() => sortInto(item, r.id)}>
+                <button type="button" key={r.id} className="chip" onClick={() => sortInto(item, r.id)}>
                   {r.name}
                 </button>
               ))}
             </div>
             {item.type === 'gap' && !item.place.firstKnown && (
-              <button className="link-row" onClick={() => go({ name: 'gap', placeId: item.place.place.id })}>
+              <button
+                type="button"
+                className="link-row"
+                onClick={() => go({ name: 'gap', placeId: item.place.place.id })}
+              >
                 Retrouver ce qui manque <ChevronRight size={16} aria-hidden="true" />
               </button>
             )}
             {item.type === 'movement' && (
-              <button className="link-row" onClick={() => go({ name: 'complete', id: item.movement.id })}>
+              <button type="button" className="link-row" onClick={() => go({ name: 'complete', id: item.movement.id })}>
                 Compléter en détail <ChevronRight size={16} aria-hidden="true" />
               </button>
             )}
@@ -137,7 +141,7 @@ export function Clarify({ app, ledger, back, go, run }: ViewProps) {
             const from = entries[0]?.room_id ? ledger.roomById.get(entries[0].room_id)?.name : null;
             return (
               <li key={m.id}>
-                <button onClick={() => go({ name: 'complete', id: m.id })}>
+                <button type="button" onClick={() => go({ name: 'complete', id: m.id })}>
                   <span className="grow">
                     <strong>{movementTitle(ledger, m)}</strong>
                     <small className="amber">

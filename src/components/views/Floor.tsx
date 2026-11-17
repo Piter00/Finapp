@@ -2,6 +2,7 @@
 
 import { Plus } from 'lucide-react';
 import { money, monthName, shortMoney, signedMoney } from '@/lib/format';
+import { floorNet, roomPosition } from '@/lib/roomLoans';
 import { floorSummary, roomMonth } from '@/lib/treasury';
 import { Avatar, ScreenHeader } from '../ui';
 import type { ViewProps } from './types';
@@ -12,6 +13,7 @@ export function FloorView({ app, data, ledger, go, back, id }: ViewProps & { id:
   if (!floor) return <p className="empty">Ce floor n’existe plus.</p>;
   const s = floorSummary(ledger, floor.id);
   const ids = new Set(s.rooms.map((r) => r.id));
+  const net = floorNet(ledger, ids, s.free);
   const internalLoans = data.movements.filter((m) => {
     if (m.kind !== 'room_loan' && m.kind !== 'room_repayment') return false;
     const entries = ledger.entriesOf.get(m.id) || [];
@@ -26,8 +28,13 @@ export function FloorView({ app, data, ledger, go, back, id }: ViewProps & { id:
         onBack={back}
       />
       <section className="card stack-sm">
-        <span className="label">Libre du floor</span>
-        <strong className="figure xl green">{money(s.free)}</strong>
+        <span className="label">{net !== s.free ? 'Libre du floor, prêts déduits' : 'Libre du floor'}</span>
+        <strong className={net < 0 ? 'figure xl neg' : 'figure xl green'}>{money(net)}</strong>
+        {net !== s.free && (
+          <small className="muted">
+            {money(s.free)} sur tes lieux · {money(s.free - net)} à rendre à des rooms hors du floor
+          </small>
+        )}
         <div className="three">
           <div>
             <span className="label">Entrées</span>
@@ -48,17 +55,19 @@ export function FloorView({ app, data, ledger, go, back, id }: ViewProps & { id:
         {s.rooms.map((r) => {
           const m = roomMonth(ledger, r.id);
           return (
-            <button key={r.id} className="card row tap" onClick={() => go({ name: 'room', id: r.id })}>
+            <button type="button" key={r.id} className="card row tap" onClick={() => go({ name: 'room', id: r.id })}>
               <Avatar name={r.name} color={r.color} src={app.imageSrc(r.image_path)} />
               <span className="grow">
                 <strong>{r.name}</strong>
                 <small className="muted">Résultat du mois {signedMoney(m.income - m.expense)}</small>
               </span>
-              <strong className="figure md">{money(ledger.roomFree.get(r.id) || 0)}</strong>
+              <strong className={roomPosition(ledger, r.id).net < 0 ? 'figure md neg' : 'figure md'}>
+                {money(roomPosition(ledger, r.id).net)}
+              </strong>
             </button>
           );
         })}
-        <button className="outline full" onClick={() => go({ name: 'newRoom', floorId: floor.id })}>
+        <button type="button" className="outline full" onClick={() => go({ name: 'newRoom', floorId: floor.id })}>
           <Plus size={18} aria-hidden="true" /> Ajouter une room
         </button>
       </div>
@@ -71,7 +80,7 @@ export function FloorView({ app, data, ledger, go, back, id }: ViewProps & { id:
               ? 'Un prêt ou remboursement'
               : `${internalLoans.length} prêts ou remboursements`}{' '}
             entre rooms de ce floor : dans cette vue, ils s’annulent, c’est le même argent. Chaque room le voit dans son
-            libre.
+            solde.
           </p>
         </section>
       )}

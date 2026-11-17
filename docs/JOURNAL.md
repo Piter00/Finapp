@@ -4,6 +4,30 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-17 — Claude (corrections après le test du 17 novembre)
+
+**Demandes de Pierre** (plan validé avant le code) : voir et corriger toutes les opérations depuis la Home, voir facilement les prêts entre rooms avec leur motif, afficher la dette dans le solde d'une room qui a emprunté, bouton Retour de « Modifier le lieu », et une option « erreur de saisie » pour les écarts.
+
+**Fait** (PR « Corrections après le test du 17 novembre »)
+
+- **Retour qui renvoyait à l'accueil** : le bouton Retour de `ScreenHeader`, placé dans un `<form>`, envoyait le formulaire (enregistrement + double retour). Tous les boutons de `src/components` ont maintenant un `type` explicite (`button`, ou `submit` pour les boutons d'enregistrement).
+- **Toutes les opérations** : section « Dernières opérations » sur la Home (5 lignes) et lien « Tout voir » sur la Home et dans chaque room vers un nouvel écran `Operations.tsx`, avec recherche (note, catégorie, montant), filtres type / room / lieu / mois et total des entrées et sorties de la sélection. Calculs dans `src/lib/history.ts`.
+- **Modifier une opération** : l'écran Compléter servait déjà pour les entrées et sorties. Les transferts, prêts, remboursements, rémunérations entre rooms et soldes de départ se modifient aussi maintenant (montant, sens, note, date) au lieu de seulement se supprimer. Un prêt créé avec une dépense se corrige depuis cette dépense.
+- **Prêts entre rooms** : carte sur la Home (prêts en cours avec « Rembourser », puis les 5 derniers prêts et remboursements) et nouvel écran `RoomLoans.tsx` (tout l'historique). « Rembourser » ouvre le transfert entre rooms déjà rempli. Champ « Motif du prêt » dans le transfert entre rooms (enregistré dans la note du mouvement, pas de changement de schéma).
+- **Solde d'une room qui a emprunté** : grand chiffre = libre − ce qu'elle doit (« Solde, prêts déduits »), avec dessous « X sur tes lieux · doit Y à Perso ». La room qui a prêté garde son libre et voit « On lui doit » à part (choix de Pierre). Même logique sur les tuiles de la Home, le floor (seuls les prêts à des rooms hors du floor sont déduits) et la carte Perso. Calculs dans `src/lib/roomLoans.ts`.
+- **Écarts** : dans « Ranger un écart », section « Ou une erreur de saisie ? » qui liste les opérations du lieu datées avant le contrôle (d'abord la période du contrôle, puis les montants les plus proches de l'écart). Corriger ou supprimer l'opération recalcule l'écart.
+- Testé dans la démo à 400 px (Playwright) : Retour depuis « Modifier le lieu » revient à Lieux ; recherche dans les opérations ; modification d'un prêt (15 000 → 20 000, motif) puis remboursement partiel de 5 000 → reste 15 000 ; room emprunteuse à 50 000 F net avec la ligne de dette ; écart Wave → l'option liste le transfert de 15 000 en premier et ouvre sa modification.
+
+**Non vérifié**
+
+- Sur un vrai compte (Supabase) et sur iPhone. Pas de migration dans cette PR.
+
+**Reste à faire**
+
+- Un autre fil prépare « Mon solde de départ était faux » et la correction d'un contrôle mal tapé dans les écarts, à partir de cette branche.
+
+---
+
 ## 2026-11-16 — Claude (déconnexion dans Safari, icône maison)
 
 **Constat**

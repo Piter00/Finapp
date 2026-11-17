@@ -147,8 +147,8 @@ export function NewPlace({ app, data, ledger, go, back, run, editId }: ViewProps
           <div className="swatches" role="group" aria-label="Couleur">
             {[...new Set([color, kindColors[kind], ...palette.map((p) => p.hex)])].map((hex) => (
               <button
-                key={hex}
                 type="button"
+                key={hex}
                 aria-label={`Couleur ${hex}`}
                 aria-pressed={color === hex}
                 className={color === hex ? 'swatch on' : 'swatch'}
@@ -193,7 +193,7 @@ export function NewPlace({ app, data, ledger, go, back, run, editId }: ViewProps
             )}
           </section>
         )}
-        <button className="primary full big" disabled={busy || !name.trim()}>
+        <button type="submit" className="primary full big" disabled={busy || !name.trim()}>
           {editing ? 'Enregistrer' : 'Ajouter le lieu'}
         </button>
       </form>

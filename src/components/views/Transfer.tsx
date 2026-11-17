@@ -7,7 +7,14 @@ import { feeFor, feeRuleFor, richestRoom, splitDebited } from '@/lib/treasury';
 import { AmountInput, Chips, ScreenHeader, Segmented } from '../ui';
 import type { ViewProps } from './types';
 
-type Props = ViewProps & { mode: 'places' | 'rooms'; from?: string; roomId?: string };
+type Props = ViewProps & {
+  mode: 'places' | 'rooms';
+  from?: string;
+  roomId?: string;
+  to?: string;
+  kind?: RoomTransferKind;
+  amount?: number;
+};
 
 /** Déplacer de l'argent : entre deux lieux (avec les frais) ou entre deux rooms. */
 export function Transfer(props: Props) {
@@ -171,7 +178,7 @@ function BetweenPlaces({ app, data, ledger, back, run, from: initialFrom, roomId
             />
             <div className="chips">
               {(unit === 'percent' ? pctValues : fixedValues).map((v) => (
-                <button key={v} className={v === value ? 'chip on' : 'chip'} onClick={() => setValue(v)}>
+                <button type="button" key={v} className={v === value ? 'chip on' : 'chip'} onClick={() => setValue(v)}>
                   {unit === 'percent' ? pct(v) : money(v)}
                 </button>
               ))}
@@ -213,7 +220,7 @@ function BetweenPlaces({ app, data, ledger, back, run, from: initialFrom, roomId
           {fee ? `Le total de tes lieux baisse de ${money(fee)} de frais.` : 'Le total de tes lieux ne change pas.'}
         </p>
       )}
-      <button className="primary full big" onClick={save} disabled={busy || !ready}>
+      <button type="button" className="primary full big" onClick={save} disabled={busy || !ready}>
         {!answer ? 'Réponds à la question des frais' : `Transférer ${money(sent)}`}
       </button>
     </>
@@ -226,13 +233,17 @@ const roomKinds: { value: RoomTransferKind; label: string }[] = [
   { value: 'room_loan', label: 'Un prêt' },
 ];
 
-function BetweenRooms({ app, ledger, back, run, roomId: initialRoom }: Props) {
+function BetweenRooms(props: Props) {
+  const { app, ledger, back, run } = props;
   const rooms = ledger.rooms.map((r) => ({ value: r.id, label: r.name }));
-  const firstFrom = initialRoom || ledger.rooms.find((r) => r.kind === 'activity')?.id || ledger.rooms[0]?.id || null;
+  const firstFrom = props.roomId || ledger.rooms.find((r) => r.kind === 'activity')?.id || ledger.rooms[0]?.id || null;
   const [from, setFrom] = useState<string | null>(firstFrom);
-  const [to, setTo] = useState<string | null>(ledger.rooms.find((r) => r.id !== firstFrom)?.id || null);
-  const [amount, setAmount] = useState('');
-  const [kind, setKind] = useState<RoomTransferKind>('room_payment');
+  const [to, setTo] = useState<string | null>(
+    (props.to && props.to !== firstFrom ? props.to : null) || ledger.rooms.find((r) => r.id !== firstFrom)?.id || null,
+  );
+  const [amount, setAmount] = useState(props.amount ? String(props.amount) : '');
+  const [kind, setKind] = useState<RoomTransferKind>(props.kind || 'room_payment');
+  const [note, setNote] = useState('');
   const bestPlace = (roomId: string | null) =>
     [...ledger.places].sort((a, b) => (b.shares.get(roomId || '') || 0) - (a.shares.get(roomId || '') || 0))[0]?.place
       .id || null;
@@ -251,7 +262,10 @@ function BetweenRooms({ app, ledger, back, run, roomId: initialRoom }: Props) {
   const save = async () => {
     if (!from || !to || from === to || !value) return;
     setBusy(true);
-    const ok = await run(() => app.saveMovements(roomTransfer({ kind, from, to, placeId, amount: value })), 'Noté');
+    const ok = await run(
+      () => app.saveMovements(roomTransfer({ kind, from, to, placeId, amount: value, note: note.trim() })),
+      'Noté',
+    );
     setBusy(false);
     if (ok) back();
   };
@@ -288,9 +302,31 @@ function BetweenRooms({ app, ledger, back, run, roomId: initialRoom }: Props) {
           allowNone
         />
         <p className="muted small">L’argent reste sur {placeName} : seule sa room change.</p>
+        <label className="field">
+          <span>
+            {kind === 'room_loan' ? 'Motif du prêt' : 'Note'} <small className="muted">(facultatif)</small>
+          </span>
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={500}
+            placeholder={
+              kind === 'room_loan'
+                ? 'Investissement pour le projet boutique'
+                : kind === 'room_repayment'
+                  ? 'Premier remboursement'
+                  : 'Salaire de novembre'
+            }
+          />
+        </label>
       </section>
       {value > 0 && from && to && <p className="note-card">{notes[kind]}</p>}
-      <button className="primary full big" onClick={save} disabled={busy || !from || !to || from === to || !value}>
+      <button
+        type="button"
+        className="primary full big"
+        onClick={save}
+        disabled={busy || !from || !to || from === to || !value}
+      >
         Enregistrer
       </button>
     </>
