@@ -75,7 +75,7 @@ function RepayPanel({ app, ledger, run, state, onDone }: ViewProps & { state: De
           {owe ? 'Il ne restera rien : la dette sera soldée.' : 'Il ne restera rien : la créance sera soldée.'}
         </p>
       )}
-      <button className="primary" onClick={confirm} disabled={busy || !value || !placeId}>
+      <button type="button" className="primary" onClick={confirm} disabled={busy || !value || !placeId}>
         {owe ? 'C’est remboursé' : 'C’est reçu'}
       </button>
     </div>
@@ -117,7 +117,7 @@ export function Debts(props: ViewProps & { direction?: Debt['direction'] }) {
         subtitle="Ce que tu dois et ce qu’on te doit"
         onBack={back}
         action={
-          <button className="pill-btn" onClick={() => go({ name: 'debt', direction })}>
+          <button type="button" className="pill-btn" onClick={() => go({ name: 'debt', direction })}>
             <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> Ajouter
           </button>
         }
@@ -166,7 +166,11 @@ export function Debts(props: ViewProps & { direction?: Debt['direction'] }) {
           <section key={d.id} className={i === 0 && list.length > 1 ? 'card stack-sm objective main' : 'card stack-sm'}>
             <div className="schedule-row">
               <Avatar name={d.name} color={owe ? '#8A5A2B' : '#0E7C66'} size={38} round />
-              <button className="grow objective-body" onClick={() => setOpen(open === d.id ? null : d.id)}>
+              <button
+                type="button"
+                className="grow objective-body"
+                onClick={() => setOpen(open === d.id ? null : d.id)}
+              >
                 <strong>{d.name}</strong>
                 {d.reason && <span className="muted small">{d.reason}</span>}
               </button>
@@ -180,6 +184,7 @@ export function Debts(props: ViewProps & { direction?: Debt['direction'] }) {
               {list.length > 1 && (
                 <span className="reorder">
                   <button
+                    type="button"
                     className="icon-btn small"
                     aria-label={`Monter ${d.name}`}
                     disabled={i === 0}
@@ -188,6 +193,7 @@ export function Debts(props: ViewProps & { direction?: Debt['direction'] }) {
                     <ArrowUp size={16} aria-hidden="true" />
                   </button>
                   <button
+                    type="button"
                     className="icon-btn small"
                     aria-label={`Descendre ${d.name}`}
                     disabled={i === list.length - 1}
@@ -198,6 +204,7 @@ export function Debts(props: ViewProps & { direction?: Debt['direction'] }) {
                 </span>
               )}
               <button
+                type="button"
                 className="icon-btn plain"
                 aria-label={`Modifier ${d.name}`}
                 onClick={() => go({ name: 'debt', editId: d.id })}
@@ -210,7 +217,7 @@ export function Debts(props: ViewProps & { direction?: Debt['direction'] }) {
             {open === d.id ? (
               <RepayPanel {...props} state={s} onDone={() => setOpen(null)} />
             ) : (
-              <button className="outline small" onClick={() => setOpen(d.id)}>
+              <button type="button" className="outline small" onClick={() => setOpen(d.id)}>
                 {owe ? 'Je rembourse' : 'On m’a remboursé'}
               </button>
             )}
@@ -229,7 +236,7 @@ export function Debts(props: ViewProps & { direction?: Debt['direction'] }) {
               ? 'Note ce que tu dois, à qui et pour quoi. Chaque remboursement fera baisser le reste.'
               : 'Note l’argent que tu as prêté pour ne pas l’oublier. Il n’est jamais compté comme disponible.'}
           </p>
-          <button className="primary" onClick={() => go({ name: 'debt', direction })}>
+          <button type="button" className="primary" onClick={() => go({ name: 'debt', direction })}>
             {owe ? 'Ajouter une dette' : 'Ajouter une créance'}
           </button>
         </section>
@@ -243,21 +250,26 @@ export function Debts(props: ViewProps & { direction?: Debt['direction'] }) {
               <b>{roomName(l.borrower)}</b> doit {money(l.amount)} à <b>{roomName(l.lender)}</b>
             </span>
           ))}
-          <small className="muted">
-            Ces prêts restent dans ta maison : ils ne comptent pas dans le total. Pour les rembourser, fais un transfert
-            entre rooms.
-          </small>
+          <small className="muted">Ces prêts restent dans ta maison : ils ne comptent pas dans le total.</small>
+          <button type="button" className="outline small" onClick={() => go({ name: 'roomLoans' })}>
+            Voir et rembourser
+          </button>
         </section>
       )}
 
       {settled.length > 0 && (
         <section className="stack-sm">
-          <button className="ghost small" onClick={() => setShowSettled(!showSettled)}>
+          <button type="button" className="ghost small" onClick={() => setShowSettled(!showSettled)}>
             {showSettled ? 'Masquer' : 'Voir'} les {owe ? 'dettes soldées' : 'créances soldées'} ({settled.length})
           </button>
           {showSettled &&
             settled.map((d) => (
-              <button key={d.id} className="card row archived-place" onClick={() => go({ name: 'debt', editId: d.id })}>
+              <button
+                type="button"
+                key={d.id}
+                className="card row archived-place"
+                onClick={() => go({ name: 'debt', editId: d.id })}
+              >
                 <span className="grow">
                   <strong>{d.name}</strong>
                   <span className="status green">

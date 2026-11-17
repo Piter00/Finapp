@@ -100,10 +100,10 @@ function PayPanel({
           />
         </>
       )}
-      <button className="primary" onClick={confirm} disabled={busy || !Number(amount)}>
+      <button type="button" className="primary" onClick={confirm} disabled={busy || !Number(amount)}>
         {out ? 'C’est payé' : 'C’est reçu'}
       </button>
-      <button className="ghost small" onClick={skip} disabled={busy}>
+      <button type="button" className="ghost small" onClick={skip} disabled={busy}>
         {schedule.frequency === 'once' ? 'Ne plus suivre' : 'Pas cette fois, passer à la suivante'}
       </button>
     </div>
@@ -132,7 +132,11 @@ export function Soon(props: ViewProps & { roomId?: string }) {
           <span className="muted small">Ce qui arrive</span>
           <h1>Échéances</h1>
         </div>
-        <button className="pill-btn" onClick={() => go({ name: 'schedule', roomId: roomFilter || undefined })}>
+        <button
+          type="button"
+          className="pill-btn"
+          onClick={() => go({ name: 'schedule', roomId: roomFilter || undefined })}
+        >
           <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> Ajouter
         </button>
       </header>
@@ -162,7 +166,7 @@ export function Soon(props: ViewProps & { roomId?: string }) {
         </section>
       )}
 
-      <button className="card objective-card" onClick={() => go({ name: 'debts' })}>
+      <button type="button" className="card objective-card" onClick={() => go({ name: 'debts' })}>
         <span className="banner-icon">
           <HandCoins size={18} aria-hidden="true" />
         </span>
@@ -191,7 +195,11 @@ export function Soon(props: ViewProps & { roomId?: string }) {
                   <CalendarDays size={16} aria-hidden="true" />
                 </span>
               )}
-              <button className="grow objective-body" onClick={() => setOpen(open === s.id ? null : s.id)}>
+              <button
+                type="button"
+                className="grow objective-body"
+                onClick={() => setOpen(open === s.id ? null : s.id)}
+              >
                 <strong>{s.name}</strong>
                 <span className={days < 0 ? 'due-tag late' : days === 0 ? 'due-tag today' : 'due-tag'}>
                   {dueLabel(s.next_due)} · {frequencyLabels[s.frequency]}
@@ -204,6 +212,7 @@ export function Soon(props: ViewProps & { roomId?: string }) {
                 {money(s.amount)}
               </strong>
               <button
+                type="button"
                 className="icon-btn plain"
                 aria-label={`Modifier ${s.name}`}
                 onClick={() => go({ name: 'schedule', editId: s.id })}
@@ -215,7 +224,11 @@ export function Soon(props: ViewProps & { roomId?: string }) {
               <PayPanel {...props} schedule={s} onDone={() => setOpen(null)} />
             ) : (
               days <= 3 && (
-                <button className={days <= 0 ? 'primary small' : 'outline small'} onClick={() => setOpen(s.id)}>
+                <button
+                  type="button"
+                  className={days <= 0 ? 'primary small' : 'outline small'}
+                  onClick={() => setOpen(s.id)}
+                >
                   {s.direction === 'out' ? 'Je l’ai payé' : 'Je l’ai reçu'}
                 </button>
               )
@@ -234,7 +247,11 @@ export function Soon(props: ViewProps & { roomId?: string }) {
             Loyer, abonnements, factures, remboursements, salaire attendu… Ajoute ce qui revient chaque mois pour le
             voir arriver.
           </p>
-          <button className="primary" onClick={() => go({ name: 'schedule', roomId: roomFilter || undefined })}>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => go({ name: 'schedule', roomId: roomFilter || undefined })}
+          >
             Ajouter une échéance
           </button>
         </section>

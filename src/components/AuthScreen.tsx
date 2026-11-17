@@ -61,6 +61,7 @@ export function AuthScreen({ app }: { app: FinAppState }) {
         </p>
         <p className="fine">Rien reçu après quelques minutes ? Regarde dans les indésirables.</p>
         <button
+          type="button"
           className="outline full"
           onClick={() => {
             setSent('');
@@ -127,7 +128,7 @@ export function AuthScreen({ app }: { app: FinAppState }) {
             {error}
           </p>
         )}
-        <button className="primary full" disabled={busy}>
+        <button type="submit" className="primary full" disabled={busy}>
           {busy
             ? 'Un instant…'
             : mode === 'signin'
@@ -140,25 +141,25 @@ export function AuthScreen({ app }: { app: FinAppState }) {
       <div className="auth-links">
         {mode === 'signin' && (
           <>
-            <button className="link" onClick={() => switchTo('forgot')}>
+            <button type="button" className="link" onClick={() => switchTo('forgot')}>
               Mot de passe oublié ?
             </button>
             <span>
               Pas encore de compte ?{' '}
-              <button className="link" onClick={() => switchTo('signup')}>
+              <button type="button" className="link" onClick={() => switchTo('signup')}>
                 Créer un compte
               </button>
             </span>
           </>
         )}
         {mode !== 'signin' && (
-          <button className="link" onClick={() => switchTo('signin')}>
+          <button type="button" className="link" onClick={() => switchTo('signin')}>
             J’ai déjà un compte
           </button>
         )}
       </div>
       <div className="divider">ou</div>
-      <button className="outline full" onClick={app.startDemo}>
+      <button type="button" className="outline full" onClick={app.startDemo}>
         Explorer la démo <ChevronRight size={16} aria-hidden="true" />
       </button>
       <p className="fine">La démo reste dans ce navigateur. Aucun compte requis.</p>
@@ -206,7 +207,7 @@ export function NewPassword({ onSubmit, onDone }: { onSubmit: (p: string) => Pro
             {error}
           </p>
         )}
-        <button className="primary full" disabled={busy}>
+        <button type="submit" className="primary full" disabled={busy}>
           {busy ? 'Un instant…' : 'Enregistrer'}
         </button>
       </form>

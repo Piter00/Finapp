@@ -57,7 +57,7 @@ export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTran
 
   return (
     <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label="Noter une opération">
-      <button className="sheet-dismiss" aria-label="Fermer la saisie" onClick={onClose} />
+      <button type="button" className="sheet-dismiss" aria-label="Fermer la saisie" onClick={onClose} />
       <div className="sheet">
         <span className="sheet-handle" aria-hidden="true" />
         {!saved ? (
@@ -77,10 +77,14 @@ export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTran
               <strong className={kind === 'income' ? 'in' : ''}>{money(Number(amount) || 0)}</strong>
             </div>
             <div className="chips center">
-              <button className="chip soft" onClick={() => setPicker(picker === 'place' ? null : 'place')}>
+              <button
+                type="button"
+                className="chip soft"
+                onClick={() => setPicker(picker === 'place' ? null : 'place')}
+              >
                 {placeName || 'Lieu plus tard'}
               </button>
-              <button className="chip soft" onClick={() => setPicker(picker === 'room' ? null : 'room')}>
+              <button type="button" className="chip soft" onClick={() => setPicker(picker === 'room' ? null : 'room')}>
                 {roomName || 'Room plus tard'}
               </button>
               <span className="chip dashed">Catégorie plus tard</span>
@@ -89,6 +93,7 @@ export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTran
               <div className="chips center" role="group" aria-label="Lieu">
                 {ledger.places.map((p) => (
                   <button
+                    type="button"
                     key={p.place.id}
                     className={p.place.id === placeId ? 'chip on' : 'chip'}
                     onClick={() => {
@@ -100,6 +105,7 @@ export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTran
                   </button>
                 ))}
                 <button
+                  type="button"
                   className={!placeId ? 'chip on' : 'chip'}
                   onClick={() => {
                     setPlaceId(null);
@@ -114,6 +120,7 @@ export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTran
               <div className="chips center" role="group" aria-label="Room">
                 {ledger.rooms.map((r) => (
                   <button
+                    type="button"
                     key={r.id}
                     className={r.id === room ? 'chip on' : 'chip'}
                     onClick={() => {
@@ -125,6 +132,7 @@ export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTran
                   </button>
                 ))}
                 <button
+                  type="button"
                   className={!room ? 'chip on' : 'chip'}
                   onClick={() => {
                     setRoom(null);
@@ -136,7 +144,7 @@ export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTran
               </div>
             )}
             <Keypad value={amount} onChange={setAmount} />
-            <button className="primary full big" onClick={save} disabled={busy || !Number(amount)}>
+            <button type="button" className="primary full big" onClick={save} disabled={busy || !Number(amount)}>
               {busy ? 'Un instant…' : 'Enregistrer'}
             </button>
             <p className="fine center">Le montant suffit. Tu complèteras le reste plus tard.</p>
@@ -154,14 +162,14 @@ export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTran
                 : 'Rien ne manque.'}
             </p>
             <div className="two">
-              <button className="outline" onClick={() => onComplete(saved.id)}>
+              <button type="button" className="outline" onClick={() => onComplete(saved.id)}>
                 Compléter
               </button>
-              <button className="primary" onClick={again}>
+              <button type="button" className="primary" onClick={again}>
                 Noter une autre
               </button>
             </div>
-            <button className="ghost" onClick={onClose}>
+            <button type="button" className="ghost" onClick={onClose}>
               Fermer
             </button>
           </div>

@@ -144,8 +144,8 @@ export function FirstSteps({ app, data }: { app: FinAppState; data: Data }) {
               const on = picks[p.name].on;
               return (
                 <button
-                  key={p.name}
                   type="button"
+                  key={p.name}
                   className={on ? 'place-pick on' : 'place-pick'}
                   aria-pressed={on}
                   onClick={() => update(p.name, { on: !on })}
@@ -220,8 +220,8 @@ export function FirstSteps({ app, data }: { app: FinAppState; data: Data }) {
               ] as const
             ).map(([value, label, sub]) => (
               <button
-                key={value}
                 type="button"
+                key={value}
                 className={activity === value ? 'option on' : 'option'}
                 aria-pressed={activity === value}
                 onClick={() => setActivity(value)}
@@ -255,16 +255,16 @@ export function FirstSteps({ app, data }: { app: FinAppState; data: Data }) {
       )}
       <div className="steps-actions">
         {step < STEPS ? (
-          <button className="primary full" onClick={() => setStep(step + 1)}>
+          <button type="button" className="primary full" onClick={() => setStep(step + 1)}>
             {step === 1 && !objective.kind ? 'Je choisirai plus tard' : 'Continuer'}
           </button>
         ) : (
-          <button className="primary full" onClick={finish} disabled={busy}>
+          <button type="button" className="primary full" onClick={finish} disabled={busy}>
             {busy ? 'On prépare ta maison…' : 'Entrer dans ma maison'}
           </button>
         )}
         {step > 1 && (
-          <button className="ghost full" onClick={() => setStep(step - 1)} disabled={busy}>
+          <button type="button" className="ghost full" onClick={() => setStep(step - 1)} disabled={busy}>
             Retour
           </button>
         )}

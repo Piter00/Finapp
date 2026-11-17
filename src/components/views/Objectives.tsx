@@ -49,7 +49,7 @@ export function Objectives({ app, data, go, back, run }: ViewProps) {
 
       {list.map((o, i) => (
         <section key={o.id} className={i === 0 ? 'card row objective main' : 'card row objective'}>
-          <button className="grow objective-body" onClick={() => go({ name: 'objective', editId: o.id })}>
+          <button type="button" className="grow objective-body" onClick={() => go({ name: 'objective', editId: o.id })}>
             {i === 0 && (
               <span className="eyebrow">
                 <Star size={12} aria-hidden="true" /> Objectif principal
@@ -69,6 +69,7 @@ export function Objectives({ app, data, go, back, run }: ViewProps) {
           </button>
           <div className="reorder">
             <button
+              type="button"
               className="icon-btn small"
               aria-label={`Monter ${o.name}`}
               disabled={i === 0}
@@ -77,6 +78,7 @@ export function Objectives({ app, data, go, back, run }: ViewProps) {
               <ArrowUp size={16} aria-hidden="true" />
             </button>
             <button
+              type="button"
               className="icon-btn small"
               aria-label={`Descendre ${o.name}`}
               disabled={i === list.length - 1}
@@ -93,13 +95,13 @@ export function Objectives({ app, data, go, back, run }: ViewProps) {
       )}
 
       {list.some((o) => o.kind === 'debts') && (
-        <button className="outline full" onClick={() => go({ name: 'debts' })}>
+        <button type="button" className="outline full" onClick={() => go({ name: 'debts' })}>
           <HandCoins size={18} aria-hidden="true" />{' '}
           {debts.total > 0 ? 'Voir le détail de mes dettes' : 'Noter mes dettes une par une'}
         </button>
       )}
 
-      <button className="outline full" onClick={() => go({ name: 'objective' })}>
+      <button type="button" className="outline full" onClick={() => go({ name: 'objective' })}>
         <Plus size={18} aria-hidden="true" /> Ajouter un objectif
       </button>
 
@@ -113,6 +115,7 @@ export function Objectives({ app, data, go, back, run }: ViewProps) {
           <h2>Atteints</h2>
           {done.map((o) => (
             <button
+              type="button"
               key={o.id}
               className="card row archived-place"
               onClick={() => go({ name: 'objective', editId: o.id })}

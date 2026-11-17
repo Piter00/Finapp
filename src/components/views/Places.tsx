@@ -70,7 +70,7 @@ export function Places({ app, ledger, go }: ViewProps) {
           <span className="muted small">Où est ton argent</span>
           <h1>Lieux</h1>
         </div>
-        <button className="pill-btn" onClick={() => go({ name: 'newPlace' })}>
+        <button type="button" className="pill-btn" onClick={() => go({ name: 'newPlace' })}>
           <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> Ajouter
         </button>
       </header>
@@ -96,6 +96,7 @@ export function Places({ app, ledger, go }: ViewProps) {
               </div>
               <strong className="figure md">{placeBalance(p)}</strong>
               <button
+                type="button"
                 className="icon-btn plain"
                 aria-label={`Modifier ${p.place.name}`}
                 onClick={() => go({ name: 'newPlace', editId: p.place.id })}
@@ -106,12 +107,14 @@ export function Places({ app, ledger, go }: ViewProps) {
             <ShareBar ledger={ledger} p={p} />
             <div className="two">
               <button
+                type="button"
                 className={status.due ? 'primary small' : 'outline small'}
                 onClick={() => go({ name: 'verify', placeId: p.place.id })}
               >
                 Vérifier mon solde
               </button>
               <button
+                type="button"
                 className="outline small"
                 onClick={() => go({ name: 'transfer', mode: 'places', from: p.place.id })}
               >
@@ -127,19 +130,25 @@ export function Places({ app, ledger, go }: ViewProps) {
       )}
 
       {ledger.places.length > 1 && (
-        <button className="outline full" onClick={() => go({ name: 'transfer', mode: 'places' })}>
+        <button type="button" className="outline full" onClick={() => go({ name: 'transfer', mode: 'places' })}>
           <ArrowLeftRight size={18} aria-hidden="true" /> Transférer entre deux lieux
         </button>
       )}
 
       {ledger.archivedPlaces.length > 0 && (
         <section className="stack-sm">
-          <button className="ghost full" onClick={() => setShowArchived(!showArchived)} aria-expanded={showArchived}>
+          <button
+            type="button"
+            className="ghost full"
+            onClick={() => setShowArchived(!showArchived)}
+            aria-expanded={showArchived}
+          >
             <Archive size={16} aria-hidden="true" /> Lieux archivés ({ledger.archivedPlaces.length})
           </button>
           {showArchived &&
             ledger.archivedPlaces.map((p) => (
               <button
+                type="button"
                 key={p.place.id}
                 className="card row archived-place"
                 onClick={() => go({ name: 'newPlace', editId: p.place.id })}

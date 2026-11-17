@@ -1,13 +1,15 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, History, Plus, X } from 'lucide-react';
+import { Check, History, PencilLine, Plus, X } from 'lucide-react';
 import { gapRest } from '@/lib/gap';
 import { money, shortDate, shortMoney } from '@/lib/format';
 import { blankMovement, justBefore } from '@/lib/movements';
+import { gapCandidates } from '@/lib/history';
 import { gapSuggestions } from '@/lib/treasury';
 import type { MovementInput } from '@/lib/types';
 import { AmountInput, Chips, ScreenHeader } from '../ui';
+import { MovementList } from './MovementList';
 import type { ViewProps } from './types';
 
 type Found = { label: string; amount: number; estimated: boolean };
@@ -16,7 +18,7 @@ type Found = { label: string; amount: number; estimated: boolean };
  * Ranger un écart (écran 1.9) : se souvenir (sorties habituelles, frais, « J'ai retrouvé autre chose »),
  * regarder la source, puis ranger le reste en dépense ou entrée non identifiée, ou le laisser à clarifier.
  */
-export function SortGap({ app, data, ledger, back, run, placeId }: ViewProps & { placeId: string }) {
+export function SortGap({ app, data, ledger, go, back, run, placeId }: ViewProps & { placeId: string }) {
   const state = ledger.placeById.get(placeId);
   const suggestions = useMemo(() => (state ? gapSuggestions(ledger, placeId) : []), [ledger, placeId, state]);
   const [picked, setPicked] = useState<Record<string, boolean>>({});
@@ -27,6 +29,7 @@ export function SortGap({ app, data, ledger, back, run, placeId }: ViewProps & {
   const [estimated, setEstimated] = useState(false);
   const [restTo, setRestTo] = useState<string | null>(ledger.personal?.id || ledger.rooms[0]?.id || null);
   const [busy, setBusy] = useState(false);
+  const [typo, setTypo] = useState(false);
 
   if (!state || !state.knownCheck) return <p className="empty">Ce lieu n’a pas encore de solde vérifié.</p>;
   const { place, knownCheck } = state;
@@ -110,7 +113,7 @@ export function SortGap({ app, data, ledger, back, run, placeId }: ViewProps & {
           <p>C’est la première fois qu’on connaît le solde de {place.name}. À quelle room appartient cet argent ?</p>
         </section>
         <Chips label="Room" value={restTo} onChange={setRestTo} options={roomOptions} />
-        <button className="primary full big" disabled={busy || !restTo} onClick={save}>
+        <button type="button" className="primary full big" disabled={busy || !restTo} onClick={save}>
           Enregistrer
         </button>
       </div>
@@ -135,6 +138,7 @@ export function SortGap({ app, data, ledger, back, run, placeId }: ViewProps & {
         )}
         {shown.map((s) => (
           <button
+            type="button"
             key={s.id}
             className={picked[s.id] ? 'option check on' : 'option check'}
             aria-pressed={!!picked[s.id]}
@@ -161,6 +165,7 @@ export function SortGap({ app, data, ledger, back, run, placeId }: ViewProps & {
               {shortMoney(f.amount)}
             </b>
             <button
+              type="button"
               className="icon-btn small"
               aria-label={`Retirer ${f.label}`}
               onClick={() => setFound((x) => x.filter((_, j) => j !== i))}
@@ -170,7 +175,7 @@ export function SortGap({ app, data, ledger, back, run, placeId }: ViewProps & {
           </div>
         ))}
         {!form ? (
-          <button className="outline full" onClick={() => setForm(true)}>
+          <button type="button" className="outline full" onClick={() => setForm(true)}>
             <Plus size={18} aria-hidden="true" /> J’ai retrouvé autre chose
           </button>
         ) : (
@@ -190,14 +195,37 @@ export function SortGap({ app, data, ledger, back, run, placeId }: ViewProps & {
               Pas sûr du montant : c’est une estimation
             </label>
             <div className="two">
-              <button className="ghost" onClick={() => setForm(false)}>
+              <button type="button" className="ghost" onClick={() => setForm(false)}>
                 Annuler
               </button>
-              <button className="primary" onClick={addFound} disabled={!Number(amount)}>
+              <button type="button" className="primary" onClick={addFound} disabled={!Number(amount)}>
                 Ajouter
               </button>
             </div>
           </div>
+        )}
+      </section>
+
+      <section className="stack-sm">
+        <h2>Ou une erreur de saisie ?</h2>
+        {!typo ? (
+          <button type="button" className="outline full" onClick={() => setTypo(true)}>
+            <PencilLine size={18} aria-hidden="true" /> Une opération a été mal notée
+          </button>
+        ) : (
+          <>
+            <p className="muted small">
+              Mauvais montant, opération en double ou sur le mauvais lieu ? Touche-la pour la corriger ou la supprimer :
+              l’écart se recalcule tout seul. Celles qui collent le mieux à l’écart sont en haut.
+            </p>
+            <MovementList
+              ledger={ledger}
+              movements={gapCandidates(ledger, place.id, gap, previous?.checked_at || null).map((c) => c.m)}
+              roomId={null}
+              onOpen={(id) => go({ name: 'complete', id })}
+              empty={`Aucune opération notée sur ${place.name} avant ce contrôle.`}
+            />
+          </>
         )}
       </section>
 
@@ -231,7 +259,12 @@ export function SortGap({ app, data, ledger, back, run, placeId }: ViewProps & {
         </section>
       )}
 
-      <button className="primary full big" onClick={save} disabled={busy || rest < 0 || (rest > 0 && !restTo)}>
+      <button
+        type="button"
+        className="primary full big"
+        onClick={save}
+        disabled={busy || rest < 0 || (rest > 0 && !restTo)}
+      >
         {rest === 0 ? 'Tout est retrouvé, enregistrer' : 'Enregistrer'}
       </button>
     </div>

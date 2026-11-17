@@ -120,8 +120,8 @@ export function NewRoom({
         <div className="swatches" role="group" aria-label="Couleur">
           {palette.map((p) => (
             <button
-              key={p.hex}
               type="button"
+              key={p.hex}
               aria-label={`Couleur ${p.label}`}
               aria-pressed={color === p.hex}
               className={color === p.hex ? 'swatch on' : 'swatch'}
@@ -163,7 +163,7 @@ export function NewRoom({
           ta room Perso.
         </p>
       )}
-      <button className="primary full big" disabled={busy || !name.trim()}>
+      <button type="submit" className="primary full big" disabled={busy || !name.trim()}>
         {editing ? 'Enregistrer' : 'Créer la room'}
       </button>
     </form>

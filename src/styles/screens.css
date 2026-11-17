@@ -615,3 +615,47 @@
   text-align: right;
   white-space: nowrap;
 }
+
+/* Toutes les opérations : champ de recherche avec loupe */
+.search-field {
+  position: relative;
+}
+.search-field svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+.search-field input {
+  padding-left: 42px;
+}
+
+/* Prêts entre rooms : « A doit X à B » et le bouton Rembourser */
+.loan-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.loan-line + .loan-line {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-head h2 {
+  flex: 1;
+}
+/* Bandeau d'une room : ce qu'elle doit ou ce qu'on lui doit, sous le grand chiffre */
+.room-banner .loan-note {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.92;
+  margin-top: 2px;
+}
