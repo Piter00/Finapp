@@ -5,6 +5,7 @@ import { Check, History, PencilLine, Plus, X } from 'lucide-react';
 import { gapRest } from '@/lib/gap';
 import { money, shortDate, shortMoney } from '@/lib/format';
 import { blankMovement, justBefore } from '@/lib/movements';
+import { startOf } from '@/lib/corrections';
 import { gapCandidates } from '@/lib/history';
 import { gapSuggestions } from '@/lib/treasury';
 import type { MovementInput } from '@/lib/types';
@@ -34,6 +35,7 @@ export function SortGap({ app, data, ledger, go, back, run, placeId }: ViewProps
   if (!state || !state.knownCheck) return <p className="empty">Ce lieu n’a pas encore de solde vérifié.</p>;
   const { place, knownCheck } = state;
   const gap = state.gap;
+  const start = startOf(ledger, place.id);
   const sign = gap < 0 ? -1 : 1;
   const missingOut = gap < 0;
   const previous = data.checks
@@ -115,6 +117,9 @@ export function SortGap({ app, data, ledger, go, back, run, placeId }: ViewProps
         <Chips label="Room" value={restTo} onChange={setRestTo} options={roomOptions} />
         <button type="button" className="primary full big" disabled={busy || !restTo} onClick={save}>
           Enregistrer
+        </button>
+        <button type="button" className="ghost full" onClick={() => go({ name: 'fixCheck', checkId: knownCheck.id })}>
+          J’ai mal tapé ce solde
         </button>
       </div>
     );
@@ -227,6 +232,14 @@ export function SortGap({ app, data, ledger, go, back, run, placeId }: ViewProps
             />
           </>
         )}
+        {start !== null && (
+          <button type="button" className="outline full" onClick={() => go({ name: 'fixStart', placeId: place.id })}>
+            <PencilLine size={18} aria-hidden="true" /> Mon solde de départ était faux
+          </button>
+        )}
+        <button type="button" className="outline full" onClick={() => go({ name: 'fixCheck', checkId: knownCheck.id })}>
+          <PencilLine size={18} aria-hidden="true" /> J’ai mal tapé le solde vérifié
+        </button>
       </section>
 
       <section className="note-card row">

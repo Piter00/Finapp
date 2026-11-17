@@ -6,6 +6,7 @@ import { authErrorFromUrl, forgetLocalSession, hasStoredSession, supabase } from
 import { clearAuthErrorFromUrl } from '@/lib/authStorage';
 import { readStorage, removeStorage, writeStorage } from '@/lib/storage';
 import { DEMO_STORAGE_KEY } from '@/lib/constants';
+import type { Correction } from '@/lib/corrections';
 import { createDemoData, splitInputs } from '@/lib/demo';
 import { frenchError } from '@/lib/errors';
 import { uid } from '@/lib/format';
@@ -282,6 +283,13 @@ export function useFinApp() {
     });
   };
 
+  /** Applique une correction de solde mal saisi (src/lib/corrections.ts) : mouvements d'abord, puis contrôles. */
+  const applyCorrection = async (c: Correction) => {
+    if (c.items.length || c.remove.length) await saveMovements(c.items, c.remove);
+    for (const check of c.checks) await updateRow('balance_checks', check.id, { amount: check.amount });
+    if (c.deleteCheck) await deleteRow('balance_checks', c.deleteCheck);
+  };
+
   /**
    * Supprime complètement un lieu : ses opérations (transferts compris), ses soldes de référence
    * et ses règles de frais. Pour garder l'historique, on archive le lieu à la place.
@@ -423,6 +431,7 @@ export function useFinApp() {
     insertRow,
     updateRow,
     deleteRow,
+    applyCorrection,
     deletePlace,
     saveProfile,
     uploadImage,

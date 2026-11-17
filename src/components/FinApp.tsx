@@ -14,6 +14,7 @@ import { Complete } from './views/Complete';
 import { FloorView } from './views/Floor';
 import { DebtEdit } from './views/DebtEdit';
 import { Debts } from './views/Debts';
+import { FixCheck, FixStart } from './views/FixBalance';
 import { Home } from './views/Home';
 import { Learn } from './views/Learn';
 import { NewPlace } from './views/NewPlace';
@@ -167,6 +168,8 @@ export default function FinApp() {
         {screen.name === 'transfer' && <Transfer {...props} {...screen} />}
         {screen.name === 'verify' && <VerifyBalance {...props} placeId={screen.placeId} />}
         {screen.name === 'gap' && <SortGap {...props} placeId={screen.placeId} />}
+        {screen.name === 'fixStart' && <FixStart {...props} placeId={screen.placeId} />}
+        {screen.name === 'fixCheck' && <FixCheck {...props} checkId={screen.checkId} />}
         {screen.name === 'newRoom' && <NewRoom {...props} floorId={screen.floorId} editId={screen.editId} />}
         {screen.name === 'newPlace' && <NewPlace {...props} editId={screen.editId} />}
         {screen.name === 'operations' && <Operations {...props} roomId={screen.roomId} placeId={screen.placeId} />}

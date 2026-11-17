@@ -5,6 +5,7 @@ import { Trash2 } from 'lucide-react';
 import { expenseCategories, incomeCategories, motives } from '@/lib/constants';
 import { hour, money, relativeDay, today } from '@/lib/format';
 import { operation, type FundingAnswer } from '@/lib/movements';
+import { tiedCheckUpdate } from '@/lib/corrections';
 import { missingFields, movementAmount } from '@/lib/treasury';
 import type { Movement } from '@/lib/types';
 import { AmountInput, Chips, ScreenHeader, Segmented } from '../ui';
@@ -297,7 +298,19 @@ function Summary({ app, data, ledger, go, back, run, m }: Inner) {
               { place_id: from, room_id: out?.room_id ?? roomId, amount: -value },
               { place_id: to, room_id: into?.room_id ?? roomId, amount: value },
             ];
-    const ok = await run(() => app.saveMovements([{ ...base, entries: newEntries }]), 'Opération enregistrée');
+    // Un solde de départ attaché à un contrôle (création du lieu, première vérification) le fait suivre :
+    // sinon corriger le solde de départ ferait apparaître un faux écart.
+    const check = m.kind === 'opening' ? tiedCheckUpdate(ledger, m, entries[0]?.amount || 0, sign * value) : null;
+    const ok = await run(
+      () =>
+        app.applyCorrection({
+          items: [{ ...base, entries: newEntries }],
+          remove: [],
+          checks: check ? [check] : [],
+          deleteCheck: null,
+        }),
+      'Opération enregistrée',
+    );
     setBusy(false);
     if (ok) back();
   };

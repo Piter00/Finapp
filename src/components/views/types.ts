@@ -24,6 +24,8 @@ export type Screen =
   | { name: 'roomLoans' }
   | { name: 'verify'; placeId: string }
   | { name: 'gap'; placeId: string }
+  | { name: 'fixStart'; placeId: string }
+  | { name: 'fixCheck'; checkId: string }
   | { name: 'newRoom'; floorId?: string; editId?: string }
   | { name: 'newPlace'; editId?: string }
   | { name: 'learn' }
