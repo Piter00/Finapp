@@ -4,30 +4,14 @@ import { AlertCircle, CheckCircle2, ChevronRight, HandCoins, Plus } from 'lucide
 import { debtTotals } from '@/lib/debts';
 import { greeting, money, relativeDay, tint } from '@/lib/format';
 import { activeObjectives, activeSchedules, daysUntil, dueLabel } from '@/lib/schedules';
-import { objectivePlan, type ObjectivePlan } from '@/lib/objectives';
+import { objectivePlan, planSentence } from '@/lib/objectives';
 import { floorNet, loanMovements, openRoomLoans, roomPosition } from '@/lib/roomLoans';
 import { floorSummary, recentMovements } from '@/lib/treasury';
-import type { Objective } from '@/lib/types';
 import { DebtProgress } from './Debts';
 import { MovementList } from './MovementList';
 import { LoanLine } from './RoomLoans';
-import { objectiveDetails } from './Objectives';
 import { Avatar } from '../ui';
 import type { ViewProps } from './types';
-
-/** Phrase du plan d'un objectif, avec ce que l'app sait déjà (montant, date, room liée). */
-function planText(o: Objective, p: ObjectivePlan) {
-  const month = o.target_date
-    ? new Date(o.target_date + 'T12:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
-    : null;
-  if (p.remaining === 0) return 'Montant atteint. Bravo !';
-  const left = o.kind === 'debts' ? 'À rembourser :' : 'Reste';
-  if (p.remaining && p.perMonth && month)
-    return `${left} ${money(p.remaining)}. Avec ${money(p.perMonth)} par mois, c’est bon pour ${month}.`;
-  if (p.remaining) return `${left} ${money(p.remaining)}. Fixe une date pour avoir ton effort par mois.`;
-  if (month) return `Objectif pour ${month}. Ajoute un montant pour suivre ton avancée.`;
-  return objectiveDetails(o) || 'Touche pour préciser le montant et la date.';
-}
 
 /** Home : libre perso, total des lieux, fiabilité, à clarifier, à venir, objectif et la maison. */
 export function Home({ app, data, ledger, go }: ViewProps) {
@@ -52,16 +36,11 @@ export function Home({ app, data, ledger, go }: ViewProps) {
   const debts = debtTotals(data, 'owe');
   const owed = debtTotals(data, 'owed');
   // L'objectif « Sortir de mes dettes » suit le reste réel des dettes notées.
-  const debtGoal = main?.kind === 'debts' && debts.total > 0;
   const soon = activeSchedules(data.schedules).filter((s) => daysUntil(s.next_due) <= 7);
-  const plan = main
-    ? debtGoal
-      ? objectivePlan(main, ledger, new Date(), { done: debts.paid, total: debts.total })
-      : objectivePlan(main, ledger)
-    : null;
+  const plan = main ? objectivePlan(main, ledger, data) : null;
   const others =
     objectives.length > 1 ? ` +${objectives.length - 1} autre${objectives.length > 2 ? 's' : ''} objectif.` : '';
-  const planSentence = main && plan ? planText(main, plan) + others : '';
+  const sentence = main && plan ? planSentence(main, plan) + others : '';
 
   return (
     <div className="stack">
@@ -190,7 +169,7 @@ export function Home({ app, data, ledger, go }: ViewProps) {
               <i style={{ width: `${plan.progress}%` }} />
             </span>
           )}
-          <small>{planSentence}</small>
+          <small>{sentence}</small>
         </button>
       ) : (
         <section className="card stack-sm">

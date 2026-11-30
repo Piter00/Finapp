@@ -57,8 +57,9 @@ export function FirstSteps({ app, data }: { app: FinAppState; data: Data }) {
           position: 0,
           archived_at: null,
         }));
+      let activityRoom: string | null = null;
       if (activity === 'yes' && activityName.trim())
-        await app.insertRow<Omit<Room, 'id'>>('rooms', {
+        ({ id: activityRoom } = await app.insertRow<Omit<Room, 'id'>>('rooms', {
           kind: 'activity',
           name: activityName.trim().slice(0, 60),
           floor_id: null,
@@ -66,7 +67,7 @@ export function FirstSteps({ app, data }: { app: FinAppState; data: Data }) {
           image_path: null,
           position: 1,
           archived_at: null,
-        });
+        }));
       const openings: MovementInput[] = [];
       for (const [i, preset] of chosen.entries()) {
         const pick = picks[preset.name];
@@ -92,7 +93,8 @@ export function FirstSteps({ app, data }: { app: FinAppState; data: Data }) {
       if (objective.kind && !data.objectives.some((o) => !o.archived_at))
         await app.insertRow<Omit<Objective, 'id'>>('objectives', {
           ...objectiveFields(objective),
-          room_id: perso.id,
+          // « Développer mon activité » suit la room de l'activité créée juste avant.
+          room_id: objective.kind === 'business' ? activityRoom : null,
           position: 0,
           achieved_at: null,
           archived_at: null,

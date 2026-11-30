@@ -4,6 +4,25 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-30 — Claude (objectifs qui mesurent vraiment)
+
+**Constat** (vérifié dans le code, à la demande de Pierre) : seul « Sortir de mes dettes » mesurait juste. Chaque objectif était lié d’office à la room Perso, donc « Épargner pour un projet », « Épargne de sécurité », « Autre chose » et « Développer mon activité » prenaient tout l’argent libre de Perso comme progression (300 000 F libres pour une voiture à 700 000 F = 43 %, même sans rien mettre de côté), et deux objectifs comptaient le même argent. « Y voir clair » ne mesurait rien. Plan validé par Pierre le 30 novembre.
+
+**Fait** (PR « Objectifs qui mesurent vraiment »)
+
+- Migration `20261130170000_objectifs_lieu.sql` : `objectives.place_id` (clé composite avec `user_id`, `on delete set null`), contrainte « un lieu ou une room, pas les deux », et retrait du lien automatique vers Perso (sauf pour l’objectif dettes, qui ne s’en sert pas). Testée sur PostgreSQL 16 local : lien vers un lieu, refus d’un lieu d’un autre compte, refus lieu + room, lieu supprimé → lien vidé.
+- **Projet, sécurité, autre** : « Où tu ranges l’argent de cet objectif ? » (un lieu ou une room autre que Perso, facultatif). La progression suit le solde du lieu ou le libre de la room. Sans choix : pas de pourcentage, seulement le montant, l’effort par mois et une invitation à choisir.
+- **Développer mon activité** : on choisit la room de l’activité (aux premiers pas, celle qu’on vient de créer) ; la carte suit son résultat du mois (entrées − sorties) face au résultat visé chaque mois.
+- **Y voir clair** : score de clarté = moyenne de la fiabilité des soldes, de « rien à ranger » (−20 par opération à clarifier ou compléter) et des jours notés ce mois (au moins un jour sur deux), avec la piste la plus utile (« Encore 4 opérations à ranger »).
+- **Mes objectifs** : chaque objectif affiche sa phrase et sa barre ; à 100 %, bouton « Je l’ai atteint 🎉 » (sauf clarté). Calculs dans `src/lib/objectives.ts` (`objectivePlan`, `planSentence`, `clarityScore`).
+- Testé en démo à 400 px sans erreur console : moto sans lieu (montant + effort), liée à Banque (626 000 sur 650 000), sécurité sur Orange Money, activité Agence (+320 000 sur 500 000), clarté 71 %.
+
+**À faire par Pierre** : appliquer la migration en prod (SQL Editor) **avant** de fusionner, sinon enregistrer un objectif échoue. Copie dans les fichiers du projet : `migrations/20261130170000_objectifs_lieu.sql`.
+
+**Non vérifié** : vrai compte Supabase, iPhone.
+
+---
+
 ## 2026-11-30 — Claude (objectif prioritaire → Mes objectifs)
 
 **Retour de Pierre** : toucher « Objectif prioritaire » sur l’Accueil ouvrait « Dettes et créances » quand l’objectif est « Sortir de mes dettes », ce qui laissait croire que l’objectif n’était pas configurable.
