@@ -4,6 +4,14 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-30 — Claude (objectif prioritaire → Mes objectifs)
+
+**Retour de Pierre** : toucher « Objectif prioritaire » sur l’Accueil ouvrait « Dettes et créances » quand l’objectif est « Sortir de mes dettes », ce qui laissait croire que l’objectif n’était pas configurable.
+
+**Fait** : la carte ouvre toujours « Mes objectifs » (nom, montant, date, ordre des objectifs ; l’objectif dettes y garde sa progression et son bouton vers le détail des dettes). Les dettes ont leur propre carte sur l’Accueil depuis la PR #14. Testé en démo à 400 px.
+
+---
+
 ## 2026-11-30 — Claude (simplifier dettes, échéances et créances)
 
 **Constat de Pierre** : il avait arrêté d’utiliser FinApp, trop complexe pour les dettes et crédits ; il rangeait ses créances dans les échéances et se perdait au moment de l’entrée d’argent. Les lieux, eux, sont réussis. Consigne : simplifier pour le grand public sans changer la structure de l’app. Plan validé par Pierre le 30 novembre avant le code.
