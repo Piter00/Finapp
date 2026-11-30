@@ -50,6 +50,7 @@ export function Home({ app, data, ledger, go }: ViewProps) {
   const objectives = activeObjectives(data.objectives);
   const main = objectives[0];
   const debts = debtTotals(data, 'owe');
+  const owed = debtTotals(data, 'owed');
   // L'objectif « Sortir de mes dettes » suit le reste réel des dettes notées.
   const debtGoal = main?.kind === 'debts' && debts.total > 0;
   const soon = activeSchedules(data.schedules).filter((s) => daysUntil(s.next_due) <= 7);
@@ -201,19 +202,35 @@ export function Home({ app, data, ledger, go }: ViewProps) {
         </section>
       )}
 
-      {!debtGoal && debts.left > 0 && (
-        <button type="button" className="card objective-card" onClick={() => go({ name: 'debts' })}>
-          <span className="banner-icon">
+      <section className="card stack-sm debts-card">
+        <div className="row">
+          <span className="banner-icon green">
             <HandCoins size={18} aria-hidden="true" />
           </span>
-          <span className="grow">
-            <span className="label">Tes dettes</span>
-            <strong>Reste {money(debts.left)}</strong>
-            <DebtProgress paid={debts.paid} total={debts.total} />
-          </span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
-      )}
+          <h2 className="grow">Dettes et créances</h2>
+        </div>
+        {debts.total + owed.total > 0 ? (
+          <div className="two">
+            <button type="button" className="debt-half" onClick={() => go({ name: 'debts', direction: 'owe' })}>
+              <span className="label">Je dois</span>
+              <strong className="figure md">{money(debts.left)}</strong>
+              {debts.total > 0 && <DebtProgress paid={debts.paid} total={debts.total} />}
+            </button>
+            <button type="button" className="debt-half" onClick={() => go({ name: 'debts', direction: 'owed' })}>
+              <span className="label">On me doit</span>
+              <strong className="figure md green">{money(owed.left)}</strong>
+              {owed.total > 0 && <DebtProgress paid={owed.paid} total={owed.total} />}
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="ghost-row" onClick={() => go({ name: 'debts' })}>
+            <span className="grow muted">
+              Tu dois de l’argent, ou quelqu’un t’en doit ? Note-le ici, ou directement avec le +.
+            </span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+        )}
+      </section>
 
       <section className="stack-sm">
         <div className="house-title">

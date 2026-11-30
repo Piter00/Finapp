@@ -659,3 +659,34 @@
   opacity: 0.92;
   margin-top: 2px;
 }
+
+/* Home : carte « Dettes et créances » (je dois / on me doit). */
+.debts-card .debt-half {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 0;
+  background: var(--bg);
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.debts-card .debt-half .progress {
+  width: 100%;
+}
+.debts-card .ghost-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}

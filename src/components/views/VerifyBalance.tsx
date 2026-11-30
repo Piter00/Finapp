@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { money } from '@/lib/format';
+import { restartFrom } from '@/lib/gap';
+import { richestRoom } from '@/lib/treasury';
 import { Avatar, Keypad, ScreenHeader } from '../ui';
 import type { ViewProps } from './types';
 
@@ -34,8 +36,19 @@ export function VerifyBalance({ app, ledger, back, replace, run, placeId }: View
     if (ok) setDone(id);
   };
 
+  /** « Je repars de ce solde » : l'écart est rangé d'un coup en « Remise à niveau ». */
+  const restart = async () => {
+    const roomId = richestRoom(ledger, place.id);
+    if (!roomId) return;
+    setBusy(true);
+    const ok = await run(() => app.saveMovements([restartFrom(state, roomId)]), `${place.name} est à jour`);
+    setBusy(false);
+    if (ok) back();
+  };
+
   if (done) {
     const gap = state.gap;
+    const quick = gap !== 0 && !state.firstKnown;
     return (
       <div className="stack">
         <ScreenHeader title={`${place.name} vérifié`} onBack={back} />
@@ -49,11 +62,26 @@ export function VerifyBalance({ app, ledger, back, replace, run, placeId }: View
               ? 'Aucun écart : tes opérations sont à jour.'
               : state.firstKnown
                 ? `C’est ta première vérification de ${place.name}. Dis à quelle room appartiennent ces ${money(gap)}.`
-                : `L’écart de ${money(Math.abs(gap))} est dans « à clarifier ». Rien n’est caché.`}
+                : `Il y a un écart de ${money(Math.abs(gap))}. Tu peux repartir de ce solde sans rien justifier, ou chercher d’où il vient.`}
           </p>
+          {quick && (
+            <>
+              <button type="button" className="primary full" onClick={restart} disabled={busy}>
+                Je repars de ce solde
+              </button>
+              <small className="muted">
+                Une ligne « Remise à niveau » de {money(Math.abs(gap))} est notée. Elle ne compte ni comme une dépense
+                ni comme une entrée du mois.
+              </small>
+            </>
+          )}
           {gap !== 0 && (
-            <button type="button" className="primary full" onClick={() => replace({ name: 'gap', placeId: place.id })}>
-              {state.firstKnown ? 'Ranger ce solde' : 'Ranger l’écart maintenant'}
+            <button
+              type="button"
+              className={quick ? 'outline full' : 'primary full'}
+              onClick={() => replace({ name: 'gap', placeId: place.id })}
+            >
+              {state.firstKnown ? 'Ranger ce solde' : 'Chercher d’où vient l’écart'}
             </button>
           )}
           <button type="button" className={gap !== 0 ? 'ghost full' : 'primary full'} onClick={back}>

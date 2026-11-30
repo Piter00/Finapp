@@ -15,6 +15,7 @@ export function ScheduleEdit({
   data,
   ledger,
   back,
+  replace,
   run,
   editId,
   roomId: forRoom,
@@ -95,6 +96,21 @@ export function ScheduleEdit({
             { value: 'in', label: 'À recevoir' },
           ]}
         />
+        {!editing && (
+          <p className="note-card small">
+            {direction === 'in'
+              ? 'Quelqu’un te doit de l’argent ? Ce n’est pas une échéance mais une créance.'
+              : 'Tu dois de l’argent à quelqu’un ? Note-le plutôt comme une dette.'}{' '}
+            Avec une date, elle apparaîtra ici toute seule.{' '}
+            <button
+              type="button"
+              className="link inline"
+              onClick={() => replace({ name: 'debt', direction: direction === 'in' ? 'owed' : 'owe' })}
+            >
+              {direction === 'in' ? 'Noter une créance' : 'Noter une dette'}
+            </button>
+          </p>
+        )}
         <label className="field">
           <span>Nom</span>
           <input

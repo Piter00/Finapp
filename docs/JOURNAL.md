@@ -4,6 +4,30 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-11-30 — Claude (simplifier dettes, échéances et créances)
+
+**Constat de Pierre** : il avait arrêté d’utiliser FinApp, trop complexe pour les dettes et crédits ; il rangeait ses créances dans les échéances et se perdait au moment de l’entrée d’argent. Les lieux, eux, sont réussis. Consigne : simplifier pour le grand public sans changer la structure de l’app. Plan validé par Pierre le 30 novembre avant le code.
+
+**Fait** (PR « Simplifier dettes, échéances et créances », pas de migration)
+
+- **« C’est… » dans la saisie rapide** (`src/components/DebtNature.tsx`) : sous le montant, en Sortie « Une dépense · Je rembourse · Je prête », en Entrée « Une entrée · J’emprunte · On me rembourse ». Un remboursement choisit la dette (ou créance) en cours, avec son reste, ou « Quelqu’un d’autre » (dette créée déjà soldée pour garder la trace). Emprunter ou prêter demande « À qui ? » et crée la dette ou la créance avec l’argent sur le lieu. Ce sont des mouvements de genre `debt` : hors dépenses et revenus du mois. Un remboursement qui ne laisse rien solde la dette. Le lieu est obligatoire pour ces choix.
+- **Même choix dans « Compléter »** : une sortie ou entrée déjà notée peut devenir un remboursement ou un prêt (même identifiant, même date), et une opération de dette se rouvre maintenant dans ce formulaire (avant : lecture seule). Modifier le montant d’un emprunt fait suivre le montant de la dette s’il était identique. Calculs dans `src/lib/debts.ts` (`actionOf`, `newDebtRow`, `leftAfter`, `datedDebts`).
+- **Accueil** : carte « Dettes et créances » toujours visible, « Je dois » / « On me doit » avec progression ; chaque moitié ouvre le bon onglet. Elle remplace la carte « Tes dettes ».
+- **Échéances** : phrase d’explication en haut (les dates à ne pas rater ; les dettes sont dans Dettes et créances), la carte Dettes y est retirée. Les dettes et créances en cours avec une date apparaissent d’office dans la liste et dans les totaux du mois (sauf si une échéance les suit déjà). Dans « Nouvelle échéance », un encadré renvoie vers « Noter une créance » (À recevoir) ou « Noter une dette » (À payer). L’écran Dettes s’appelle « Dettes et créances ».
+- **Lieu remis à jour après une pause** : vérifié, rien n’obligeait à justifier (« Plus tard »), mais l’écart restait en « à clarifier ». Après une vérification avec écart, et en haut de « Ranger un écart » : bouton **« Je repars de ce solde »** qui enregistre une ligne « Remise à niveau » (non identifiée, donc hors entrées et sorties du mois) dans la room qui a le plus d’argent sur ce lieu (`restartFrom` dans `src/lib/gap.ts`). Après un solde estimé, c’est une correction du solde de départ comme avant.
+- Testé en démo (Chromium, 400 px et 1 280 px, aucune erreur console) : remboursement de 20 000 à Moussa (reste 150 000 → 130 000), emprunt de 100 000 à Awa (dette créée, « Je dois » 290 000), sortie de 12 000 transformée en prêt à Koffi puis rouverte, créance datée visible dans Échéances, Orange Money vérifié à 50 000 → « Je repars de ce solde » → lieu juste, plus rien à clarifier.
+
+**Décisions de Pierre**
+
+- Le bouton s’appelle « Je repars de ce solde », la ligne enregistrée « Remise à niveau ».
+- Dettes et créances ont leur carte sur l’Accueil, plus dans l’onglet Échéances.
+
+**Non vérifié**
+
+- Avec un vrai compte Supabase (création de dette puis mouvement : deux écritures, pas une seule transaction ; si la seconde échoue, la dette existe sans l’argent et il suffit de noter l’opération) et sur iPhone.
+
+---
+
 ## 2026-11-17 — Claude (corriger un solde mal saisi)
 
 **Question de Pierre** : « pour Espèces, j'avais noté 10 000 F, et en fait c'est 5 000 F ou 15 000 F, mais l'écart n'est pas dû à une transaction ». Avant, l'app ne proposait que de ranger cet écart en dépense ou entrée non identifiée, ce qui faussait les chiffres du mois.
