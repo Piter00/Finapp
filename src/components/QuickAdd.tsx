@@ -5,6 +5,7 @@ import { Check } from 'lucide-react';
 import { money } from '@/lib/format';
 import { blankMovement } from '@/lib/movements';
 import { lastUsed, missingFields } from '@/lib/treasury';
+import { choiceReady, DebtNature, saveDebtOperation, type DebtChoice } from './DebtNature';
 import { Keypad, Segmented } from './ui';
 import type { ViewProps } from './views/types';
 
@@ -20,14 +21,22 @@ type Kind = 'expense' | 'income' | 'transfer';
 const articles: Record<string, string> = { lieu: 'le lieu', room: 'la room', catégorie: 'la catégorie' };
 
 /** Saisie rapide (le +) : le montant suffit, le reste part dans « à compléter ». */
-export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTransfer }: Props) {
+export function QuickAdd({ app, data, ledger, run, roomId, onClose, onComplete, onTransfer }: Props) {
   const last = lastUsed(ledger);
   const [kind, setKind] = useState<Kind>('expense');
   const [amount, setAmount] = useState('');
   const [placeId, setPlaceId] = useState<string | null>(last.placeId);
   const [room, setRoom] = useState<string | null>(roomId || last.roomId);
   const [picker, setPicker] = useState<'place' | 'room' | null>(null);
-  const [saved, setSaved] = useState<{ id: string; missing: string[]; amount: number; kind: Kind } | null>(null);
+  const [choice, setChoice] = useState<DebtChoice>({ nature: 'plain', debtId: null, who: '' });
+  const [saved, setSaved] = useState<{
+    id: string;
+    missing: string[];
+    amount: number;
+    kind: Kind;
+    /** Opération liée à une dette : phrase de confirmation. */
+    debt?: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const placeName = placeId ? ledger.placeById.get(placeId)?.place.name : null;
@@ -37,6 +46,16 @@ export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTran
     const value = Number(amount);
     if (!value || kind === 'transfer') return;
     setBusy(true);
+    if (choice.nature !== 'plain') {
+      let sentence = '';
+      const ok = await run(async () => {
+        const debt = await saveDebtOperation(app, data, { choice, amount: value, placeId, roomId: room });
+        sentence = debtSentence(choice.nature, debt.name);
+      });
+      setBusy(false);
+      if (ok) setSaved({ id: '', amount: value, kind, missing: [], debt: sentence });
+      return;
+    }
     const movement = blankMovement(kind, { source: 'quick' });
     const entries = [{ place_id: placeId, room_id: room, amount: kind === 'income' ? value : -value }];
     const ok = await run(() => app.saveMovements([{ ...movement, entries }]));
@@ -53,7 +72,11 @@ export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTran
   const again = () => {
     setSaved(null);
     setAmount('');
+    setChoice({ nature: 'plain', debtId: null, who: '' });
   };
+
+  const debtOp = choice.nature !== 'plain';
+  const ready = !!Number(amount) && choiceReady(choice) && (!debtOp || !!placeId);
 
   return (
     <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label="Noter une opération">
@@ -65,7 +88,11 @@ export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTran
             <Segmented
               label="Type d’opération"
               value={kind}
-              onChange={(k) => (k === 'transfer' ? onTransfer(room || undefined) : setKind(k))}
+              onChange={(k) => {
+                if (k === 'transfer') return onTransfer(room || undefined);
+                setKind(k);
+                setChoice({ nature: 'plain', debtId: null, who: '' });
+              }}
               options={[
                 { value: 'expense', label: 'Sortie' },
                 { value: 'income', label: 'Entrée' },
@@ -87,8 +114,14 @@ export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTran
               <button type="button" className="chip soft" onClick={() => setPicker(picker === 'room' ? null : 'room')}>
                 {roomName || 'Room plus tard'}
               </button>
-              <span className="chip dashed">Catégorie plus tard</span>
+              {!debtOp && <span className="chip dashed">Catégorie plus tard</span>}
             </div>
+            {kind !== 'transfer' && (
+              <div className="quick-nature">
+                <DebtNature data={data} kind={kind} choice={choice} onChange={setChoice} />
+                {debtOp && !placeId && <small className="form-error">Choisis le lieu de l’argent.</small>}
+              </div>
+            )}
             {picker === 'place' && (
               <div className="chips center" role="group" aria-label="Lieu">
                 {ledger.places.map((p) => (
@@ -144,7 +177,7 @@ export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTran
               </div>
             )}
             <Keypad value={amount} onChange={setAmount} />
-            <button type="button" className="primary full big" onClick={save} disabled={busy || !Number(amount)}>
+            <button type="button" className="primary full big" onClick={save} disabled={busy || !ready}>
               {busy ? 'Un instant…' : 'Enregistrer'}
             </button>
             <p className="fine center">Le montant suffit. Tu complèteras le reste plus tard.</p>
@@ -155,16 +188,22 @@ export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTran
               <Check size={34} strokeWidth={2.4} aria-hidden="true" />
             </span>
             <h2>Noté : {money(saved.amount)}</h2>
-            <p className="muted">
-              {[saved.kind === 'income' ? 'Entrée' : 'Sortie', placeName, roomName].filter(Boolean).join(' · ')}.{' '}
-              {saved.missing.length
-                ? `Il manque ${saved.missing.map((f) => articles[f] || f).join(', ')} : l’opération est rangée dans « ${saved.missing.includes('room') ? 'à clarifier' : 'à compléter'} ».`
-                : 'Rien ne manque.'}
-            </p>
+            {saved.debt ? (
+              <p className="muted">{saved.debt}</p>
+            ) : (
+              <p className="muted">
+                {[saved.kind === 'income' ? 'Entrée' : 'Sortie', placeName, roomName].filter(Boolean).join(' · ')}.{' '}
+                {saved.missing.length
+                  ? `Il manque ${saved.missing.map((f) => articles[f] || f).join(', ')} : l’opération est rangée dans « ${saved.missing.includes('room') ? 'à clarifier' : 'à compléter'} ».`
+                  : 'Rien ne manque.'}
+              </p>
+            )}
             <div className="two">
-              <button type="button" className="outline" onClick={() => onComplete(saved.id)}>
-                Compléter
-              </button>
+              {!saved.debt && (
+                <button type="button" className="outline" onClick={() => onComplete(saved.id)}>
+                  Compléter
+                </button>
+              )}
               <button type="button" className="primary" onClick={again}>
                 Noter une autre
               </button>
@@ -177,4 +216,12 @@ export function QuickAdd({ app, ledger, run, roomId, onClose, onComplete, onTran
       </div>
     </div>
   );
+}
+
+/** Confirmation après une opération liée à une dette. */
+function debtSentence(nature: DebtChoice['nature'], name: string) {
+  if (nature === 'repay') return `Remboursement à ${name} noté. Le reste de ta dette a baissé.`;
+  if (nature === 'lend') return `Prêt à ${name} noté. Tu le retrouves dans « On me doit ».`;
+  if (nature === 'borrow') return `Emprunt à ${name} noté. Tu le retrouves dans « Je dois ».`;
+  return `Remboursement de ${name} noté. Ce qu’on te doit a baissé.`;
 }

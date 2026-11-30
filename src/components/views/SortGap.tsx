@@ -2,12 +2,12 @@
 
 import { useMemo, useState } from 'react';
 import { Check, History, PencilLine, Plus, X } from 'lucide-react';
-import { gapRest } from '@/lib/gap';
+import { gapRest, restartFrom } from '@/lib/gap';
 import { money, shortDate, shortMoney } from '@/lib/format';
 import { blankMovement, justBefore } from '@/lib/movements';
 import { startOf } from '@/lib/corrections';
 import { gapCandidates } from '@/lib/history';
-import { gapSuggestions } from '@/lib/treasury';
+import { gapSuggestions, richestRoom } from '@/lib/treasury';
 import type { MovementInput } from '@/lib/types';
 import { AmountInput, Chips, ScreenHeader } from '../ui';
 import { MovementList } from './MovementList';
@@ -98,6 +98,15 @@ export function SortGap({ app, data, ledger, go, back, run, placeId }: ViewProps
     if (ok) back();
   };
 
+  const restart = async () => {
+    const roomId = richestRoom(ledger, place.id);
+    if (!roomId) return;
+    setBusy(true);
+    const ok = await run(() => app.saveMovements([restartFrom(state, roomId)]), `${place.name} est à jour`);
+    setBusy(false);
+    if (ok) back();
+  };
+
   if (gap === 0)
     return (
       <div className="stack">
@@ -134,6 +143,17 @@ export function SortGap({ app, data, ledger, go, back, run, placeId }: ViewProps
           {knownCheck.computed_amount !== null && `, l’app attendait ${money(knownCheck.computed_amount)}`}.{' '}
           {missingOut ? 'Il manque sûrement une ou plusieurs sorties.' : 'Il y a sûrement une entrée pas notée.'}
         </p>
+      </section>
+
+      <section className="card stack-sm">
+        <strong>Pas envie de chercher ?</strong>
+        <span className="muted small">
+          Après une pause, c’est normal de ne plus tout savoir. Repars du solde vérifié : une ligne « Remise à niveau »
+          est notée, hors entrées et sorties du mois.
+        </span>
+        <button type="button" className="primary full" onClick={restart} disabled={busy}>
+          Je repars de ce solde
+        </button>
       </section>
 
       <section className="stack-sm">

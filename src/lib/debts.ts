@@ -121,3 +121,85 @@ export function roomDebts(data: Pick<Data, 'movements' | 'entries'>) {
   }
   return result.sort((a, b) => b.amount - a.amount);
 }
+
+/**
+ * Nature d'une sortie ou d'une entrée liée à une dette, choisie dès la saisie (« C'est… ») :
+ * - sortie : `repay` (je rembourse ce que je dois) ou `lend` (je prête, nouvelle créance) ;
+ * - entrée : `borrow` (j'emprunte, nouvelle dette) ou `repaid` (on me rembourse une créance).
+ */
+export type DebtAction = 'repay' | 'lend' | 'borrow' | 'repaid';
+
+/** Choix proposés sous le montant, selon le sens de l'opération. */
+export const debtActions: Record<'expense' | 'income', { value: DebtAction; label: string }[]> = {
+  expense: [
+    { value: 'repay', label: 'Je rembourse' },
+    { value: 'lend', label: 'Je prête' },
+  ],
+  income: [
+    { value: 'borrow', label: 'J’emprunte' },
+    { value: 'repaid', label: 'On me rembourse' },
+  ],
+};
+
+/** Sens de la dette concernée : je dois (`owe`) ou on me doit (`owed`). */
+export const actionDirection = (a: DebtAction): Debt['direction'] => (a === 'repay' || a === 'borrow' ? 'owe' : 'owed');
+
+/** Vrai si l'action crée une nouvelle dette ou créance (l'argent part ou arrive au départ). */
+export const actionStarts = (a: DebtAction) => a === 'borrow' || a === 'lend';
+
+/** Sens de l'argent pour une action : sortie ou entrée. */
+export const actionKind = (a: DebtAction): 'expense' | 'income' =>
+  a === 'repay' || a === 'lend' ? 'expense' : 'income';
+
+/** Action d'un mouvement de dette déjà enregistré (à partir du sens de la dette et du signe de l'argent). */
+export function actionOf(direction: Debt['direction'], incoming: boolean): DebtAction {
+  if (direction === 'owe') return incoming ? 'borrow' : 'repay';
+  return incoming ? 'repaid' : 'lend';
+}
+
+/** Nouvelle dette ou créance créée depuis une opération : rangée en dernier dans les priorités. */
+export function newDebtRow(
+  data: Pick<Data, 'debts'>,
+  p: { direction: Debt['direction']; name: string; amount: number; roomId: string | null; settled?: boolean },
+): Omit<Debt, 'id'> {
+  const others = openDebts(data, p.direction);
+  return {
+    direction: p.direction,
+    name: p.name.trim().slice(0, 80),
+    reason: '',
+    amount: p.amount,
+    amount_estimated: false,
+    due_date: null,
+    room_id: p.roomId,
+    position: others.length ? Math.max(...others.map((d) => d.position)) + 1 : 0,
+    note: '',
+    settled_at: p.settled ? new Date().toISOString() : null,
+    archived_at: null,
+  };
+}
+
+/**
+ * Reste d'une dette après un remboursement de `amount`, en ne comptant pas le mouvement `replacing`
+ * (quand on modifie un remboursement déjà noté).
+ */
+export function leftAfter(
+  data: Pick<Data, 'debts' | 'movements' | 'entries'>,
+  debtId: string,
+  amount: number,
+  replacing?: string,
+) {
+  const others = { ...data, movements: data.movements.filter((m) => m.id !== replacing) };
+  const state = debtStates(others).get(debtId);
+  return state ? state.left - amount : 0;
+}
+
+/** Dettes et créances en cours avec une date prévue, pour les montrer avec les échéances. */
+export function datedDebts(data: Pick<Data, 'debts' | 'movements' | 'entries' | 'schedules'>) {
+  const states = debtStates(data);
+  const followed = new Set(data.schedules.filter((s) => !s.archived_at && s.debt_id).map((s) => s.debt_id));
+  return data.debts
+    .filter((d) => d.due_date && !d.settled_at && !d.archived_at && !followed.has(d.id))
+    .map((d) => ({ debt: d, left: states.get(d.id)!.left, due: d.due_date! }))
+    .filter((x) => x.left > 0)
+    .sort((a, b) => a.due.localeCompare(b.due));
+}

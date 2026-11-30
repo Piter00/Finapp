@@ -30,7 +30,7 @@ export function movementTitle(ledger: Ledger, m: Movement) {
     const name = (id?: string | null) => (id && ledger.roomById.get(id)?.name) || '?';
     return `${kindLabels[m.kind]} · ${name(from)} → ${name(to)}`;
   }
-  if (m.unidentified) return m.kind === 'income' ? 'Entrée non identifiée' : 'Dépense non identifiée';
+  if (m.unidentified) return m.note || (m.kind === 'income' ? 'Entrée non identifiée' : 'Dépense non identifiée');
   return m.note || m.category || `${kindLabels[m.kind]} de ${money(movementAmount(m, entries))}`;
 }
 

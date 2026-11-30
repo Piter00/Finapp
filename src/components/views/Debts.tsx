@@ -113,7 +113,7 @@ export function Debts(props: ViewProps & { direction?: Debt['direction'] }) {
   return (
     <div className="stack">
       <ScreenHeader
-        title="Dettes"
+        title="Dettes et créances"
         subtitle="Ce que tu dois et ce qu’on te doit"
         onBack={back}
         action={

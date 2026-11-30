@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { CalendarDays, ChevronRight, HandCoins, Pencil, Plus } from 'lucide-react';
-import { debtMovement, debtStates, debtTotals } from '@/lib/debts';
+import { datedDebts, debtMovement, debtStates } from '@/lib/debts';
 import { money } from '@/lib/format';
 import { blankMovement, operation } from '@/lib/movements';
 import {
@@ -123,7 +123,17 @@ export function Soon(props: ViewProps & { roomId?: string }) {
   const endOfMonth = localDay(new Date(now.getFullYear(), now.getMonth() + 1, 0));
   const month = plannedUntil(list, endOfMonth);
   const filterName = roomFilter ? ledger.roomById.get(roomFilter)?.name : null;
-  const debts = debtTotals(data, 'owe');
+  // Dettes et créances avec une date : elles apparaissent ici d'office, sans les saisir deux fois.
+  const dated = roomFilter ? datedDebts(data).filter((d) => d.debt.room_id === roomFilter) : datedDebts(data);
+  const rows = [
+    ...list.map((item) => ({ type: 'schedule' as const, item, day: item.next_due })),
+    ...dated.map((item) => ({ type: 'debt' as const, item, day: item.due })),
+  ].sort((a, b) => a.day.localeCompare(b.day));
+  for (const d of dated)
+    if (d.due <= endOfMonth) {
+      if (d.debt.direction === 'owe') month.out += d.left;
+      else month.in += d.left;
+    }
 
   return (
     <div className="stack">
@@ -153,7 +163,15 @@ export function Soon(props: ViewProps & { roomId?: string }) {
         />
       )}
 
-      {list.length > 0 && (
+      <p className="muted small">
+        Les dates à ne pas rater : loyer, abonnements, factures, salaire attendu. Quelqu’un te doit de l’argent, ou tu
+        en dois ?{' '}
+        <button type="button" className="link inline" onClick={() => go({ name: 'debts' })}>
+          C’est dans Dettes et créances
+        </button>
+      </p>
+
+      {rows.length > 0 && (
         <section className="card split">
           <div>
             <span className="label">À payer d’ici la fin du mois{filterName ? ` · ${filterName}` : ''}</span>
@@ -166,22 +184,36 @@ export function Soon(props: ViewProps & { roomId?: string }) {
         </section>
       )}
 
-      <button type="button" className="card objective-card" onClick={() => go({ name: 'debts' })}>
-        <span className="banner-icon">
-          <HandCoins size={18} aria-hidden="true" />
-        </span>
-        <span className="grow">
-          <strong>Dettes et créances</strong>
-          <small className="muted">
-            {debts.left > 0
-              ? `Il te reste ${money(debts.left)} à rembourser`
-              : 'Note ce que tu dois et ce qu’on te doit'}
-          </small>
-        </span>
-        <ChevronRight size={18} aria-hidden="true" />
-      </button>
-
-      {list.map((s) => {
+      {rows.map((row) => {
+        if (row.type === 'debt') {
+          const { debt, left, due } = row.item;
+          const days = daysUntil(due);
+          const owe = debt.direction === 'owe';
+          return (
+            <button
+              type="button"
+              key={debt.id}
+              className="card schedule-row debt-due"
+              onClick={() => go({ name: 'debts', direction: debt.direction })}
+            >
+              <span className="banner-icon green">
+                <HandCoins size={16} aria-hidden="true" />
+              </span>
+              <span className="grow objective-body">
+                <strong>{owe ? `Rembourser ${debt.name}` : `${debt.name} doit te rendre`}</strong>
+                <span className={days < 0 ? 'due-tag late' : days === 0 ? 'due-tag today' : 'due-tag'}>
+                  {dueLabel(due)} · {owe ? 'dette' : 'créance'}
+                </span>
+              </span>
+              <strong className={owe ? 'figure md' : 'figure md in'}>
+                {owe ? '−' : '+'}
+                {money(left)}
+              </strong>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          );
+        }
+        const s = row.item;
         const days = daysUntil(s.next_due);
         const place = s.place_id ? ledger.placeById.get(s.place_id)?.place : null;
         const room = s.room_id ? ledger.roomById.get(s.room_id) : null;
@@ -237,7 +269,7 @@ export function Soon(props: ViewProps & { roomId?: string }) {
         );
       })}
 
-      {list.length === 0 && (
+      {rows.length === 0 && (
         <section className="card stack-sm center">
           <span className="big-icon">
             <CalendarDays size={32} aria-hidden="true" />

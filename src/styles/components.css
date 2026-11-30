@@ -796,3 +796,20 @@ small {
   text-align: left;
   opacity: 0.75;
 }
+
+/* Saisie rapide : « C'est… » (dépense, remboursement, prêt…) sous le montant. */
+.quick-nature {
+  text-align: center;
+}
+.quick-nature .chips {
+  justify-content: center;
+}
+.quick-nature .field {
+  text-align: left;
+}
+.link.inline {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+}

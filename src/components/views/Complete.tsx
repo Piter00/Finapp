@@ -8,6 +8,8 @@ import { operation, type FundingAnswer } from '@/lib/movements';
 import { tiedCheckUpdate } from '@/lib/corrections';
 import { missingFields, movementAmount } from '@/lib/treasury';
 import type { Movement } from '@/lib/types';
+import { actionOf, actionStarts, debtActions } from '@/lib/debts';
+import { choiceReady, DebtNature, saveDebtOperation, type DebtChoice } from '../DebtNature';
 import { AmountInput, Chips, ScreenHeader, Segmented } from '../ui';
 import { kindLabels, movementTitle } from './MovementList';
 import type { ViewProps } from './types';
@@ -18,7 +20,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function Complete({ app, data, ledger, go, back, run, id }: ViewProps & { id: string }) {
   const m = ledger.movement.get(id);
   if (!m) return <p className="empty">Cette opération n’existe plus.</p>;
-  if (m.kind !== 'expense' && m.kind !== 'income')
+  if (m.kind !== 'expense' && m.kind !== 'income' && m.kind !== 'debt')
     return <Summary key={m.id} {...{ app, data, ledger, go, back, run, m }} />;
   return <CompleteForm key={m.id} {...{ app, data, ledger, go, back, run, m }} />;
 }
@@ -35,8 +37,16 @@ function CompleteForm({ app, data, ledger, back, run, m }: Inner) {
   const linkFrom = link ? (ledger.entriesOf.get(link.id) || []).find((e) => e.amount < 0)?.room_id || null : null;
   const isFee = siblings(data, m).some((x) => x.kind === 'place_transfer');
 
-  const [kind, setKind] = useState<'expense' | 'income'>(m.kind as 'expense' | 'income');
-  const [amount, setAmount] = useState(String(movementAmount(m, entries)));
+  const signed = entries.reduce((n, e) => n + e.amount, 0);
+  // Opération liée à une dette : on retrouve « C'est… » à partir du sens de la dette et de l'argent.
+  const linkedDebt = m.kind === 'debt' ? data.debts.find((d) => d.id === m.debt_id) : undefined;
+  const initialNature = linkedDebt ? actionOf(linkedDebt.direction, signed > 0) : 'plain';
+  const [kind, setKind] = useState<'expense' | 'income'>(
+    m.kind === 'debt' ? (signed > 0 ? 'income' : 'expense') : (m.kind as 'expense' | 'income'),
+  );
+  const [choice, setChoice] = useState<DebtChoice>({ nature: initialNature, debtId: linkedDebt?.id || null, who: '' });
+  const oldAmount = movementAmount(m, entries);
+  const [amount, setAmount] = useState(String(oldAmount));
   const [placeId, setPlaceId] = useState<string | null>(entries[0]?.place_id || null);
   const [roomId, setRoomId] = useState<string | null>(m.for_room_id || entries[0]?.room_id || null);
   const [funding, setFunding] = useState<string | null>(linkFrom || entries[0]?.room_id || null);
@@ -51,24 +61,46 @@ function CompleteForm({ app, data, ledger, back, run, m }: Inner) {
   const [date, setDate] = useState(original);
   const [busy, setBusy] = useState(false);
 
+  const debtOp = choice.nature !== 'plain';
+  const locked =
+    linkedDebt && choice.nature !== 'plain' && choice.nature === initialNature && actionStarts(choice.nature)
+      ? linkedDebt
+      : undefined;
   const expense = kind === 'expense';
-  const differs = expense && !!roomId && !!funding && roomId !== funding;
+  const differs = !debtOp && expense && !!roomId && !!funding && roomId !== funding;
   const name = (rid: string | null) => (rid && ledger.roomById.get(rid)?.name) || '';
   const draftEntries = [
     { place_id: placeId, room_id: differs && answer !== 'loan' && answer !== 'payment' ? funding : roomId },
   ];
-  const missing = missingFields(
-    { ...m, kind, category, clarify_answer: differs && (!answer || answer === 'later') ? 'later' : null },
-    draftEntries,
-  );
+  const missing = debtOp
+    ? missingFields({ ...m, kind: 'debt', clarify_answer: null }, draftEntries)
+    : missingFields(
+        { ...m, kind, category, clarify_answer: differs && (!answer || answer === 'later') ? 'later' : null },
+        draftEntries,
+      );
+  const ready = !!Number(amount) && (!debtOp || (choiceReady(choice) && !!placeId));
   const rooms = ledger.rooms.map((r) => ({ value: r.id, label: r.name }));
   const categories = (expense ? expenseCategories : incomeCategories).map((c) => ({ value: c, label: c }));
 
   const save = async () => {
     const value = Number(amount);
-    if (!value) return;
+    if (!value || !ready) return;
     setBusy(true);
     const ok = await run(async () => {
+      if (debtOp) {
+        const occurred_at = pickedDate(date, original, m.occurred_at);
+        await saveDebtOperation(app, data, {
+          choice,
+          amount: value,
+          placeId,
+          roomId,
+          base: { ...m, note: note.trim(), occurred_at },
+          oldAmount,
+          locked,
+          remove: link ? [link.id] : [],
+        });
+        return;
+      }
       let person_id: string | null = null;
       const first = person.trim();
       if (first) {
@@ -81,6 +113,7 @@ function CompleteForm({ app, data, ledger, back, run, m }: Inner) {
       const base: Movement = {
         ...m,
         kind,
+        debt_id: null,
         category,
         motive: expense ? motive : null,
         person_id,
@@ -111,7 +144,7 @@ function CompleteForm({ app, data, ledger, back, run, m }: Inner) {
   return (
     <div className="stack">
       <ScreenHeader
-        title={kindLabels[kind]}
+        title={debtOp ? debtActions[kind].find((a) => a.value === choice.nature)!.label : kindLabels[kind]}
         subtitle={`${capital(relativeDay(m.occurred_at))}, ${hour(m.occurred_at)}`}
         onBack={back}
         action={
@@ -128,6 +161,7 @@ function CompleteForm({ app, data, ledger, back, run, m }: Inner) {
             onChange={(k) => {
               setKind(k);
               setCategory(null);
+              setChoice({ nature: 'plain', debtId: null, who: '' });
             }}
             options={[
               { value: 'expense', label: 'Sortie' },
@@ -137,6 +171,9 @@ function CompleteForm({ app, data, ledger, back, run, m }: Inner) {
         )}
         <AmountInput label="Montant" value={amount} onChange={setAmount} />
         {m.amount_estimated && <small className="muted">Montant estimé.</small>}
+        {!isFee && !m.unidentified && !link && (
+          <DebtNature data={data} kind={kind} choice={choice} onChange={setChoice} locked={locked} />
+        )}
       </section>
 
       <section className="card stack-sm">
@@ -157,7 +194,7 @@ function CompleteForm({ app, data, ledger, back, run, m }: Inner) {
           }}
           options={rooms}
         />
-        {expense && ledger.rooms.length > 1 && (
+        {!debtOp && expense && ledger.rooms.length > 1 && (
           <>
             <h2>Avec l’argent de</h2>
             <Chips label="Avec l’argent de" value={funding} onChange={setFunding} options={rooms} />
@@ -195,32 +232,36 @@ function CompleteForm({ app, data, ledger, back, run, m }: Inner) {
         )}
       </section>
 
-      <section className="card stack-sm">
-        <h2>Catégorie {m.unidentified && <small className="muted">(facultatif)</small>}</h2>
-        <Chips label="Catégorie" value={category} onChange={setCategory} options={categories} allowNone />
-        {expense && (
-          <>
-            <h2>
-              Pourquoi cet achat <small className="muted">(facultatif)</small>
-            </h2>
-            <Chips
-              label="Motif d’achat"
-              value={motive}
-              onChange={setMotive}
-              options={motives.map((v) => ({ value: v, label: capital(v) }))}
-              allowNone
-            />
-          </>
-        )}
-      </section>
+      {!debtOp && (
+        <section className="card stack-sm">
+          <h2>Catégorie {m.unidentified && <small className="muted">(facultatif)</small>}</h2>
+          <Chips label="Catégorie" value={category} onChange={setCategory} options={categories} allowNone />
+          {expense && (
+            <>
+              <h2>
+                Pourquoi cet achat <small className="muted">(facultatif)</small>
+              </h2>
+              <Chips
+                label="Motif d’achat"
+                value={motive}
+                onChange={setMotive}
+                options={motives.map((v) => ({ value: v, label: capital(v) }))}
+                allowNone
+              />
+            </>
+          )}
+        </section>
+      )}
 
       <section className="card stack-sm">
-        <label className="field">
-          <span>
-            Personne <small className="muted">(facultatif, prénom seulement)</small>
-          </span>
-          <input value={person} onChange={(e) => setPerson(e.target.value)} maxLength={60} placeholder="Koffi" />
-        </label>
+        {!debtOp && (
+          <label className="field">
+            <span>
+              Personne <small className="muted">(facultatif, prénom seulement)</small>
+            </span>
+            <input value={person} onChange={(e) => setPerson(e.target.value)} maxLength={60} placeholder="Koffi" />
+          </label>
+        )}
         <label className="field">
           <span>Note</span>
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Déjeuner client" />
@@ -231,7 +272,7 @@ function CompleteForm({ app, data, ledger, back, run, m }: Inner) {
         </label>
       </section>
 
-      <button type="button" className="primary full big" onClick={save} disabled={busy || !Number(amount)}>
+      <button type="button" className="primary full big" onClick={save} disabled={busy || !ready}>
         {busy ? 'Un instant…' : 'Enregistrer'}
       </button>
       <button type="button" className="ghost full danger" onClick={remove} disabled={busy}>
