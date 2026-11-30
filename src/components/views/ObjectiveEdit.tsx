@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { CheckCircle2, Trash2 } from 'lucide-react';
 import { activeObjectives } from '@/lib/schedules';
 import type { Objective } from '@/lib/types';
-import { ObjectiveFields, defaultName, emptyObjective, type ObjectiveDraft } from '../ObjectiveFields';
+import { ObjectiveFields, defaultName, emptyObjective, linkFields, type ObjectiveDraft } from '../ObjectiveFields';
 import { ScreenHeader } from '../ui';
 import type { ViewProps } from './types';
 
@@ -14,6 +14,7 @@ export const objectiveFields = (draft: ObjectiveDraft) => ({
   name: (draft.name.trim() || defaultName(draft.kind!) || 'Mon objectif').slice(0, 80),
   target_amount: Number(draft.amount) || null,
   target_date: draft.date || null,
+  ...linkFields(draft),
 });
 
 /** Nouvel objectif ou modification : type, nom, montant, date ; atteint ou supprimé. */
@@ -26,6 +27,7 @@ export function ObjectiveEdit({ app, data, ledger, back, run, editId }: ViewProp
           name: editing.name,
           amount: editing.target_amount ? String(editing.target_amount) : '',
           date: editing.target_date || '',
+          link: editing.place_id ? `place:${editing.place_id}` : editing.room_id ? `room:${editing.room_id}` : '',
         }
       : emptyObjective,
   );
@@ -42,7 +44,6 @@ export function ObjectiveEdit({ app, data, ledger, back, run, editId }: ViewProp
           () =>
             app.insertRow<Omit<Objective, 'id'>>('objectives', {
               ...objectiveFields(draft),
-              room_id: ledger.personal?.id || null,
               position: active.length ? Math.max(...active.map((o) => o.position)) + 1 : 0,
               achieved_at: null,
               archived_at: null,
@@ -76,7 +77,7 @@ export function ObjectiveEdit({ app, data, ledger, back, run, editId }: ViewProp
   return (
     <div className="stack">
       <ScreenHeader title={editing ? 'Modifier l’objectif' : 'Nouvel objectif'} onBack={back} />
-      <ObjectiveFields draft={draft} onChange={setDraft} />
+      <ObjectiveFields draft={draft} onChange={setDraft} ledger={ledger} />
       <button type="button" className="primary full big" onClick={save} disabled={busy || !draft.kind}>
         {editing ? 'Enregistrer' : 'Ajouter cet objectif'}
       </button>

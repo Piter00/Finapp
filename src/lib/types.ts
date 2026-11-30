@@ -110,7 +110,10 @@ export type Objective = {
   id: string;
   kind: ObjectiveKind;
   name: string;
+  /** Room suivie : room d'épargne dédiée, ou room de l'activité pour « Développer mon activité ». */
   room_id: string | null;
+  /** Lieu suivi (compte épargne, tontine…) : la progression suit son solde. */
+  place_id?: string | null;
   target_amount: number | null;
   target_date: string | null;
   position: number;
