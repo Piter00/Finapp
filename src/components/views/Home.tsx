@@ -179,7 +179,7 @@ export function Home({ app, data, ledger, go }: ViewProps) {
       )}
 
       {main ? (
-        <button type="button" className="goal-card" onClick={() => go({ name: debtGoal ? 'debts' : 'objectives' })}>
+        <button type="button" className="goal-card" onClick={() => go({ name: 'objectives' })}>
           <span className="row">
             <span className="grow">Objectif prioritaire</span>
             {plan?.progress != null && <span>{plan.progress}&nbsp;%</span>}
