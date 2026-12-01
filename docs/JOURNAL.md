@@ -4,6 +4,27 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-12-01 — Claude (version MVP pour les tests entre proches)
+
+**Contexte** : fil « Rendre FinApp rentable ». Après l'étude de monétisation (Claude Doc) et la maquette du MVP, Pierre a demandé une version MVP **indépendante de l'app actuelle**, à envoyer à des amis et à la famille pour la tester.
+
+**Promesse retenue avec Pierre** : « Je sais où est mon argent, où il part, qui me doit et à qui je dois. J'ai un objectif et un plan pour y arriver. » Pierre tient aux échéances dans le MVP. Mis de côté : rooms d'activité, Floors, prêts entre rooms, prévisionnel, budgets.
+
+**Fait** (PR « Version MVP de test »)
+
+- Nouvelle app dans `mvp/` (Vite + React 19 + TypeScript), sans lien avec le code Next.js ni avec Supabase.
+- **Données sur le téléphone uniquement** (`localStorage`, clé `finapp-mvp-v1`) : aucun compte, aucun serveur, aucune migration. Sauvegarde et restauration en fichier JSON dans Réglages. Choix fait pour pouvoir lancer le test tout de suite sans toucher à la prod.
+- Écrans : premiers pas (prénom, lieux et soldes vérifiés ou estimés, objectif), Accueil (argent total, après les échéances du mois, lieux, dépenses du mois, dettes, prochaine échéance, objectif, leçon à lire), saisie rapide (montant, « C'est… » en 6 choix, catégorie, personne, lieu, date, note), Dépenses par mois et par catégorie, Dettes (je dois / on me doit, dettes d'avant FinApp, classées de la plus petite à la plus grande), Échéances (à payer / à recevoir, chaque mois ou une fois, liées à une dette, « C'est payé » crée l'opération), Objectif (sortir de mes dettes, mettre de côté, y voir clair, avec plan par semaine et date de fin), 5 leçons, vérification d'un solde avec remise à niveau.
+- Racine du dépôt : `mvp/` exclu de `tsconfig.json` et d'ESLint pour que `pnpm check` et `pnpm build` de l'app principale restent inchangés.
+- Mise en ligne : projet Vercel séparé `finapp-mvp` (équipe ascendia-hub), déployé depuis la branche de la PR, adresse publique https://finapp-test.vercel.app. Protection Vercel limitée aux aperçus pour que la production soit ouverte aux testeurs.
+- Testé avec Playwright à 400 px et 1280 px : premiers pas, deux dettes d'avant, 5 opérations, une échéance, vérification d'un solde, rechargement de la page (données conservées), aucune erreur console. Soldes recalculés justes.
+
+**Non vérifié** : vrai iPhone et Android, ajout à l'écran d'accueil, ouverture de l'adresse publique depuis un autre réseau (le réseau de la session bloque les domaines vercel.app).
+
+**Reste à faire** : recueillir les retours des testeurs ; décider ensuite si le MVP remplace l'app actuelle, et s'il faut des comptes (Supabase) pour garder les données entre appareils ; rappels par notification.
+
+---
+
 ## 2026-11-30 — Claude (objectifs qui mesurent vraiment)
 
 **Constat** (vérifié dans le code, à la demande de Pierre) : seul « Sortir de mes dettes » mesurait juste. Chaque objectif était lié d’office à la room Perso, donc « Épargner pour un projet », « Épargne de sécurité », « Autre chose » et « Développer mon activité » prenaient tout l’argent libre de Perso comme progression (300 000 F libres pour une voiture à 700 000 F = 43 %, même sans rien mettre de côté), et deux objectifs comptaient le même argent. « Y voir clair » ne mesurait rien. Plan validé par Pierre le 30 novembre.
