@@ -20,6 +20,10 @@ Ambition : un espace clair, rassurant et agréable qui aide chacun à prendre de
 
 **Nouveau cap validé le 7 novembre 2026** : FinApp devient une app de clarté financière pour la vie perso et les activités (rooms, lieux d'argent suivis à la main, dettes et créances, échéances, prévisionnel, patrimoine financier, rapports), avec l'éducation financière au cœur. Promesse : « Je sais où est mon argent, je connais mon objectif et j'ai un plan pour y arriver. » La description ci-dessus est celle de la V1 actuelle ; la cible est décrite dans `docs/MODELE_PRODUIT.md`, les décisions dans `docs/DECISIONS_PRODUIT.md`. Mobile Money : suivi manuel des soldes autorisé, pas de connexion automatique.
 
+## Version MVP de test (`mvp/`)
+
+Depuis le 1er décembre 2026, une app séparée et simplifiée vit dans `mvp/` (Vite + React, sans serveur, données dans le navigateur). Elle sert aux tests de Pierre avec ses proches, à l'adresse https://finappmvp.ascendiahub.com (aussi https://finapp-test.vercel.app ; projet Vercel `finapp-mvp`, CNAME `finappmvp` chez Hostinger). Détails : `mvp/README.md` et les entrées du 1er et du 3 décembre dans `docs/JOURNAL.md`. Depuis le 3 décembre, le MVP a son propre design (A « Aurore » : verre dépoli, dégradés bleu-vert, sombre automatique), un onglet Transactions, une visite guidée, des objectifs multiples (3 en gratuit) et des rooms à lieux partagés (Perso + 1 en gratuit) et un onglet Prêts (dettes / créances).
+
 ## Design
 
 Maquette de référence de la V1 : [`docs/design/finapp-mockup.png`](design/finapp-mockup.png). Direction visuelle choisie pour la suite (7 novembre 2026) : A « La maison », voir `docs/design/DIRECTIONS_VISUELLES.md` et `docs/LOT1_FONDATIONS.md`. Interface claire, cartes arrondies, accents et dégradés verts et bleus, barre latérale sur ordinateur et barre de navigation en bas sur mobile.

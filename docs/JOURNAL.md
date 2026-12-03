@@ -4,6 +4,73 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-12-03 (suite) — Claude (MVP : rooms à lieux partagés, onglet Prêts)
+
+**Contexte** : retours de Pierre sur la version du matin. Les rooms ne doivent pas mélanger l'argent : un même lieu (ex. Wave) peut contenir de l'argent perso et de l'argent de la boutique, comme dans l'app complète. Gratuit : Perso + 1 room seulement. Dettes en face de Créances, comme Dépenses / Entrées.
+
+**Fait** (PR #17, `mvp/` uniquement)
+
+- **Lieux partagés** : chaque opération porte une room (`Op.roomId`, choisie dans la saisie, par défaut la room affichée ou la dernière utilisée) ; le solde de départ d'un lieu appartient à une room (`Place.startRoom`). Le solde d'un lieu ne change pas, chaque room voit sa part.
+- **Passage entre rooms** (`kind: 'transfert'`, une opération avec `roomId` → `toRoomId`) : bouton « ⇄ Entre rooms » sur l'Accueil et sur la fiche d'un lieu. À la création d'une room, on indique la part de chaque lieu qui lui appartient déjà (passage depuis Perso).
+- Fiche d'un lieu : « À qui est cet argent » (part de chaque room). Vérification d'un solde : on choisit la room de l'écart. Échéance payée : on choisit la room.
+- Suppression d'une room : son argent et ses opérations reviennent à Perso.
+- **Limite gratuite : Perso + 1 room** (`FREE_ROOMS = 2`, décision de Pierre) ; les testeurs qui en avaient déjà plus les gardent.
+- **Onglet « Prêts »** (nom proposé par Claude, accepté par Pierre) : Dettes / Créances en onglets, avec « + Une dette d'avant » / « Je rembourse » et « + Une créance d'avant » / « On me rembourse ».
+- Migration des données du matin (lieu rattaché à une room) vérifiée : totaux par room inchangés.
+- Testé avec Playwright (360, 400 px, clair et sombre) : création d'une room avec 60 000 F du Wave, vente notée dans la room, passage de 10 000 F vers Perso ; Boutique 70 000 F, Perso 521 500 F, Tout 591 500 F, Wave 408 500 F. Aucune erreur console.
+
+**Décision de méthode (Pierre)** : avant de coder, demander à Pierre s'il a fini de lister ses retours.
+
+**Non vérifié** : vrai téléphone.
+
+---
+
+## 2026-12-03 — Claude (MVP : retours du premier testeur et design « Aurore »)
+
+**Contexte** : Pierre a choisi la direction visuelle A « Aurore » parmi les trois planches proposées (verre dépoli, dégradés bleu-vert, sombre automatique). Un ami a testé le MVP et a fait des retours, que Pierre a transmis : il ne savait pas où toucher, il voulait voir l'historique, les entrées et pas seulement les dépenses, ses propres catégories, une photo de profil, plusieurs objectifs, une date pour rendre une dette, et les rooms.
+
+**Fait** (dans la PR #17, dossier `mvp/` uniquement)
+
+- **Design A « Aurore »** : fond aurore qui bouge doucement, cartes et boutons en verre (`backdrop-filter`), dégradé `#2563eb → #0ea5e9 → #10b981`, barre du bas flottante, **mode sombre selon le réglage du téléphone** (`prefers-color-scheme`), pavé numérique intégré dans la saisie (le clavier du téléphone ne s'ouvre plus).
+- **Visite guidée** après les premiers pas (8 bulles qui éclairent le vrai bouton : total, lieux, +, Transactions, Dettes, Échéances, rooms). Elle s'affiche aussi une fois pour les testeurs déjà inscrits. « Revoir la visite guidée » dans Réglages.
+- **Onglet Transactions** à la place de Dépenses : Tout / Dépenses / Entrées, période (ce mois, mois dernier, 7 jours, dates libres), total entrées / dépenses / reste, répartition par catégorie, liste jour par jour. Carte « Dernières transactions » (5) sur l'Accueil.
+- **Catégories perso** : « + Nouvelle » dans la saisie ; elles restent dans la liste, et se retirent dans Réglages.
+- **Photo de profil** (Réglages), réduite à 192 px en JPEG et gardée dans le téléphone ; affichée en haut de l'Accueil.
+- **Objectifs multiples** : ajout, modification, suppression, « Je l'ai atteint », « Rendre prioritaire ». **3 objectifs en cours en gratuit** (constante `FREE_GOALS`), avec une mention « Pro, bientôt » à la limite.
+- **Date pour une dette** : « À rendre avant le… » quand on emprunte, prête ou ajoute une dette d'avant ; crée une échéance liée à la personne, visible dans Échéances, sur la fiche de la personne et dans la liste des dettes.
+- **Rooms (version légère)** : room « Perso » d'office, création d'autres rooms, chaque lieu appartient à une room, sélecteur Tout / Perso / … sur l'Accueil et dans Transactions, déplacement d'un lieu entre rooms. **Perso + 2 rooms en gratuit** (`FREE_ROOMS = 3`). Pas de Floors ni de prêts entre rooms.
+- Données : migration automatique au chargement (l'ancien objectif devient le premier de la liste, les lieux passent dans Perso). Rien n'est perdu pour les testeurs.
+- Testé avec Playwright à 360, 400 et 1280 px, en clair et en sombre : premiers pas, visite guidée complète, 5 opérations au pavé numérique dont une catégorie perso et un emprunt avec date, Transactions (3 filtres, dates libres), Dettes, Échéances, 3 objectifs et limite, création d'une room et d'un lieu dedans, photo de profil, rechargement. Totaux justes (571 500 F, puis 631 500 F avec la room), aucune erreur console. Ancien format de données rechargé sans erreur.
+
+**Décisions** : mot « Entrées » en face de « Dépenses » ; limites gratuites 3 objectifs et 3 rooms (proposées par Claude, à confirmer par Pierre).
+
+**Non vérifié** : vrai iPhone et Android (effet verre sur téléphones modestes à surveiller), adresse publique depuis un autre réseau.
+
+**Reste à faire** : avis de Pierre sur les limites et le design en vrai ; page Pro (attend le numéro WhatsApp de Pierre) ; comptes avant de monétiser.
+
+---
+
+## 2026-12-01 — Claude (version MVP pour les tests entre proches)
+
+**Contexte** : fil « Rendre FinApp rentable ». Après l'étude de monétisation (Claude Doc) et la maquette du MVP, Pierre a demandé une version MVP **indépendante de l'app actuelle**, à envoyer à des amis et à la famille pour la tester.
+
+**Promesse retenue avec Pierre** : « Je sais où est mon argent, où il part, qui me doit et à qui je dois. J'ai un objectif et un plan pour y arriver. » Pierre tient aux échéances dans le MVP. Mis de côté : rooms d'activité, Floors, prêts entre rooms, prévisionnel, budgets.
+
+**Fait** (PR « Version MVP de test »)
+
+- Nouvelle app dans `mvp/` (Vite + React 19 + TypeScript), sans lien avec le code Next.js ni avec Supabase.
+- **Données sur le téléphone uniquement** (`localStorage`, clé `finapp-mvp-v1`) : aucun compte, aucun serveur, aucune migration. Sauvegarde et restauration en fichier JSON dans Réglages. Choix fait pour pouvoir lancer le test tout de suite sans toucher à la prod.
+- Écrans : premiers pas (prénom, lieux et soldes vérifiés ou estimés, objectif), Accueil (argent total, après les échéances du mois, lieux, dépenses du mois, dettes, prochaine échéance, objectif, leçon à lire), saisie rapide (montant, « C'est… » en 6 choix, catégorie, personne, lieu, date, note), Dépenses par mois et par catégorie, Dettes (je dois / on me doit, dettes d'avant FinApp, classées de la plus petite à la plus grande), Échéances (à payer / à recevoir, chaque mois ou une fois, liées à une dette, « C'est payé » crée l'opération), Objectif (sortir de mes dettes, mettre de côté, y voir clair, avec plan par semaine et date de fin), 5 leçons, vérification d'un solde avec remise à niveau.
+- Racine du dépôt : `mvp/` exclu de `tsconfig.json` et d'ESLint pour que `pnpm check` et `pnpm build` de l'app principale restent inchangés.
+- Mise en ligne : projet Vercel séparé `finapp-mvp` (équipe ascendia-hub), déployé depuis la branche de la PR, adresse publique https://finapp-test.vercel.app. Protection Vercel limitée aux aperçus pour que la production soit ouverte aux testeurs.
+- Testé avec Playwright à 400 px et 1280 px : premiers pas, deux dettes d'avant, 5 opérations, une échéance, vérification d'un solde, rechargement de la page (données conservées), aucune erreur console. Soldes recalculés justes.
+
+**Non vérifié** : vrai iPhone et Android, ajout à l'écran d'accueil, ouverture de l'adresse publique depuis un autre réseau (le réseau de la session bloque les domaines vercel.app).
+
+**Reste à faire** : recueillir les retours des testeurs ; décider ensuite si le MVP remplace l'app actuelle, et s'il faut des comptes (Supabase) pour garder les données entre appareils ; rappels par notification.
+
+---
+
 ## 2026-11-30 — Claude (objectifs qui mesurent vraiment)
 
 **Constat** (vérifié dans le code, à la demande de Pierre) : seul « Sortir de mes dettes » mesurait juste. Chaque objectif était lié d’office à la room Perso, donc « Épargner pour un projet », « Épargne de sécurité », « Autre chose » et « Développer mon activité » prenaient tout l’argent libre de Perso comme progression (300 000 F libres pour une voiture à 700 000 F = 43 %, même sans rien mettre de côté), et deux objectifs comptaient le même argent. « Y voir clair » ne mesurait rien. Plan validé par Pierre le 30 novembre.
