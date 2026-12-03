@@ -4,6 +4,31 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-12-03 — Claude (MVP : retours du premier testeur et design « Aurore »)
+
+**Contexte** : Pierre a choisi la direction visuelle A « Aurore » parmi les trois planches proposées (verre dépoli, dégradés bleu-vert, sombre automatique). Un ami a testé le MVP et a fait des retours, que Pierre a transmis : il ne savait pas où toucher, il voulait voir l'historique, les entrées et pas seulement les dépenses, ses propres catégories, une photo de profil, plusieurs objectifs, une date pour rendre une dette, et les rooms.
+
+**Fait** (dans la PR #17, dossier `mvp/` uniquement)
+
+- **Design A « Aurore »** : fond aurore qui bouge doucement, cartes et boutons en verre (`backdrop-filter`), dégradé `#2563eb → #0ea5e9 → #10b981`, barre du bas flottante, **mode sombre selon le réglage du téléphone** (`prefers-color-scheme`), pavé numérique intégré dans la saisie (le clavier du téléphone ne s'ouvre plus).
+- **Visite guidée** après les premiers pas (8 bulles qui éclairent le vrai bouton : total, lieux, +, Transactions, Dettes, Échéances, rooms). Elle s'affiche aussi une fois pour les testeurs déjà inscrits. « Revoir la visite guidée » dans Réglages.
+- **Onglet Transactions** à la place de Dépenses : Tout / Dépenses / Entrées, période (ce mois, mois dernier, 7 jours, dates libres), total entrées / dépenses / reste, répartition par catégorie, liste jour par jour. Carte « Dernières transactions » (5) sur l'Accueil.
+- **Catégories perso** : « + Nouvelle » dans la saisie ; elles restent dans la liste, et se retirent dans Réglages.
+- **Photo de profil** (Réglages), réduite à 192 px en JPEG et gardée dans le téléphone ; affichée en haut de l'Accueil.
+- **Objectifs multiples** : ajout, modification, suppression, « Je l'ai atteint », « Rendre prioritaire ». **3 objectifs en cours en gratuit** (constante `FREE_GOALS`), avec une mention « Pro, bientôt » à la limite.
+- **Date pour une dette** : « À rendre avant le… » quand on emprunte, prête ou ajoute une dette d'avant ; crée une échéance liée à la personne, visible dans Échéances, sur la fiche de la personne et dans la liste des dettes.
+- **Rooms (version légère)** : room « Perso » d'office, création d'autres rooms, chaque lieu appartient à une room, sélecteur Tout / Perso / … sur l'Accueil et dans Transactions, déplacement d'un lieu entre rooms. **Perso + 2 rooms en gratuit** (`FREE_ROOMS = 3`). Pas de Floors ni de prêts entre rooms.
+- Données : migration automatique au chargement (l'ancien objectif devient le premier de la liste, les lieux passent dans Perso). Rien n'est perdu pour les testeurs.
+- Testé avec Playwright à 360, 400 et 1280 px, en clair et en sombre : premiers pas, visite guidée complète, 5 opérations au pavé numérique dont une catégorie perso et un emprunt avec date, Transactions (3 filtres, dates libres), Dettes, Échéances, 3 objectifs et limite, création d'une room et d'un lieu dedans, photo de profil, rechargement. Totaux justes (571 500 F, puis 631 500 F avec la room), aucune erreur console. Ancien format de données rechargé sans erreur.
+
+**Décisions** : mot « Entrées » en face de « Dépenses » ; limites gratuites 3 objectifs et 3 rooms (proposées par Claude, à confirmer par Pierre).
+
+**Non vérifié** : vrai iPhone et Android (effet verre sur téléphones modestes à surveiller), adresse publique depuis un autre réseau.
+
+**Reste à faire** : avis de Pierre sur les limites et le design en vrai ; page Pro (attend le numéro WhatsApp de Pierre) ; comptes avant de monétiser.
+
+---
+
 ## 2026-12-01 — Claude (version MVP pour les tests entre proches)
 
 **Contexte** : fil « Rendre FinApp rentable ». Après l'étude de monétisation (Claude Doc) et la maquette du MVP, Pierre a demandé une version MVP **indépendante de l'app actuelle**, à envoyer à des amis et à la famille pour la tester.

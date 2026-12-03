@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   emptyState,
   load,
+  migrate,
   nextMonthDate,
   placeBalance,
   save,
@@ -12,6 +13,7 @@ import {
   type Op,
   type Person,
   type Place,
+  type Room,
   type State,
 } from './lib';
 
@@ -33,15 +35,42 @@ export const useStore = () => {
 
   const actions = useMemo(
     () => ({
-      finishOnboarding: (name: string, places: Omit<Place, 'id'>[], goal: Goal | null) =>
+      finishOnboarding: (name: string, places: Omit<Place, 'id'>[], goal: Omit<Goal, 'id'> | null) =>
         set((p) => ({
           ...p,
           name,
           onboarded: true,
           places: places.map((x) => ({ ...x, id: uid() })),
-          goal,
+          goals: goal ? [{ ...goal, id: uid() }] : [],
         })),
       setName: (name: string) => set((p) => ({ ...p, name })),
+      setPhoto: (photo: string | undefined) => set((p) => ({ ...p, photo })),
+      finishTour: () => set((p) => ({ ...p, tourDone: true })),
+      restartTour: () => set((p) => ({ ...p, tourDone: false })),
+      addCategory: (kind: 'depense' | 'entree', name: string) =>
+        set((p) =>
+          p.customCats[kind].includes(name)
+            ? p
+            : { ...p, customCats: { ...p.customCats, [kind]: [...p.customCats[kind], name] } },
+        ),
+      removeCategory: (kind: 'depense' | 'entree', name: string) =>
+        set((p) => ({ ...p, customCats: { ...p.customCats, [kind]: p.customCats[kind].filter((c) => c !== name) } })),
+      addRoom: (room: Omit<Room, 'id'>) => {
+        const id = uid();
+        set((p) => ({ ...p, rooms: [...p.rooms, { ...room, id }] }));
+        return id;
+      },
+      renameRoom: (id: string, name: string) =>
+        set((p) => ({ ...p, rooms: p.rooms.map((r) => (r.id === id ? { ...r, name } : r)) })),
+      /** Les lieux de la room supprimée passent dans la première room (Perso). */
+      deleteRoom: (id: string) =>
+        set((p) => {
+          const rooms = p.rooms.filter((r) => r.id !== id);
+          if (!rooms.length) return p;
+          return { ...p, rooms, places: p.places.map((x) => (x.roomId === id ? { ...x, roomId: rooms[0].id } : x)) };
+        }),
+      movePlace: (id: string, roomId: string) =>
+        set((p) => ({ ...p, places: p.places.map((x) => (x.id === id ? { ...x, roomId } : x)) })),
       addOp: (op: NewOp) => set((p) => ({ ...p, ops: [{ ...op, id: uid(), createdAt: Date.now() }, ...p.ops] })),
       deleteOp: (id: string) => set((p) => ({ ...p, ops: p.ops.filter((o) => o.id !== id) })),
       addPlace: (place: Omit<Place, 'id'>) => set((p) => ({ ...p, places: [...p.places, { ...place, id: uid() }] })),
@@ -108,14 +137,38 @@ export const useStore = () => {
             : p.dues.filter((x) => x.id !== id);
           return { ...p, ops: [op, ...p.ops], dues };
         }),
-      setGoal: (goal: Goal | null) => set((p) => ({ ...p, goal })),
-      addSaved: (amount: number) =>
+      /** Ajoute (sans id) ou modifie (avec id) un objectif. Renvoie son id. */
+      saveGoal: (goal: Omit<Goal, 'id'> & { id?: string }) => {
+        const id = goal.id ?? uid();
         set((p) =>
-          p.goal ? { ...p, goal: { ...p.goal, saved: [...p.goal.saved, { id: uid(), amount, date: today() }] } } : p,
-        ),
+          p.goals.some((g) => g.id === id)
+            ? { ...p, goals: p.goals.map((g) => (g.id === id ? { ...g, ...goal, id } : g)) }
+            : { ...p, goals: [...p.goals, { ...goal, id }] },
+        );
+        return id;
+      },
+      deleteGoal: (id: string) => set((p) => ({ ...p, goals: p.goals.filter((g) => g.id !== id) })),
+      setGoalDone: (id: string, done: boolean) =>
+        set((p) => ({
+          ...p,
+          goals: p.goals.map((g) => (g.id === id ? { ...g, doneAt: done ? today() : undefined } : g)),
+        })),
+      /** Remonte un objectif en tête : il devient prioritaire. */
+      prioritizeGoal: (id: string) =>
+        set((p) => {
+          const g = p.goals.find((x) => x.id === id);
+          return g ? { ...p, goals: [g, ...p.goals.filter((x) => x.id !== id)] } : p;
+        }),
+      addSaved: (goalId: string, amount: number) =>
+        set((p) => ({
+          ...p,
+          goals: p.goals.map((g) =>
+            g.id === goalId ? { ...g, saved: [...g.saved, { id: uid(), amount, date: today() }] } : g,
+          ),
+        })),
       markLesson: (id: string) =>
         set((p) => (p.lessonsRead.includes(id) ? p : { ...p, lessonsRead: [...p.lessonsRead, id] })),
-      replace: (next: State) => set(() => next),
+      replace: (next: State) => set(() => migrate(next)),
       reset: () => set(() => emptyState()),
     }),
     [set],

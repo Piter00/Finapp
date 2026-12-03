@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { typedAmount } from './lib';
+import { parseAmount, short, typedAmount } from './lib';
 
 type IconName =
   | 'home'
@@ -14,7 +14,12 @@ type IconName =
   | 'book'
   | 'trash'
   | 'chevron'
-  | 'target';
+  | 'target'
+  | 'list'
+  | 'del'
+  | 'camera'
+  | 'edit'
+  | 'star';
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -71,6 +76,26 @@ const PATHS: Record<IconName, ReactNode> = {
       <circle cx="12" cy="12" r="1" />
     </>
   ),
+  list: (
+    <>
+      <path d="M8 6h12M8 12h12M8 18h12" />
+      <path d="M4 6h.01M4 12h.01M4 18h.01" />
+    </>
+  ),
+  del: (
+    <>
+      <path d="M21 5H8l-6 7 6 7h13z" />
+      <path d="M12 9l6 6M18 9l-6 6" />
+    </>
+  ),
+  camera: (
+    <>
+      <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  edit: <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />,
+  star: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
 };
 
 export const Icon = ({ name, size = 22 }: { name: IconName; size?: number }) => (
@@ -123,13 +148,16 @@ export const Chips = <T extends string>({
   value,
   onChange,
   label,
+  scroll,
 }: {
   options: { id: T; label: string }[];
   value: T | '';
   onChange: (v: T) => void;
   label: string;
+  /** Une seule ligne qui défile sur le côté (pour gagner de la place). */
+  scroll?: boolean;
 }) => (
-  <div className="chips" role="group" aria-label={label}>
+  <div className={scroll ? 'chips scroll' : 'chips'} role="group" aria-label={label}>
     {options.map((o) => (
       <button
         type="button"
@@ -144,7 +172,17 @@ export const Chips = <T extends string>({
   </div>
 );
 
-export const Sheet = ({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) => {
+export const Sheet = ({
+  title,
+  onClose,
+  children,
+  footer,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+}) => {
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -155,6 +193,7 @@ export const Sheet = ({ title, onClose, children }: { title: string; onClose: ()
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="grab" aria-hidden="true" />
         <div className="sheet-head">
           <h2>{title}</h2>
           <button type="button" className="icon-btn" aria-label="Fermer" onClick={onClose}>
@@ -162,6 +201,7 @@ export const Sheet = ({ title, onClose, children }: { title: string; onClose: ()
           </button>
         </div>
         <div className="sheet-body">{children}</div>
+        {footer && <div className="sheet-foot">{footer}</div>}
       </div>
     </div>
   );
@@ -179,7 +219,7 @@ export const PageHead = ({ title, onBack, sub }: { title: string; onBack: () => 
   </div>
 );
 
-export const Bar = ({ pct, tone = 'green' }: { pct: number; tone?: 'green' | 'amber' | 'light' }) => (
+export const Bar = ({ pct, tone = 'green' }: { pct: number; tone?: 'green' | 'amber' | 'light' | 'blue' }) => (
   <div className={`bar bar-${tone}`}>
     <div style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
   </div>
@@ -193,4 +233,69 @@ export const Field = ({ label, children, hint }: { label: string; children: Reac
     {children}
     {hint && <span className="field-hint">{hint}</span>}
   </div>
+);
+
+/** Grand montant + pavé numérique intégré (pas de clavier du téléphone). */
+export const AmountDisplay = ({ value, label }: { value: string; label: string }) => (
+  <div className="amount-display" role="status" aria-label={label}>
+    <span className={value ? '' : 'placeholder'}>{value || '0'}</span>
+    <span className="amount-display-unit"> F</span>
+    <i className="caret" aria-hidden="true" />
+  </div>
+);
+
+export const Keypad = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => {
+  const press = (k: string) => {
+    if (k === 'del') {
+      const digits = String(parseAmount(value)).slice(0, -1);
+      onChange(digits && digits !== '0' ? typedAmount(digits) : '');
+      return;
+    }
+    const digits = `${value ? parseAmount(value) : ''}${k}`;
+    if (digits.length > 11) return;
+    const n = parseAmount(digits);
+    onChange(n ? short(n) : '');
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      if (/^[0-9]$/.test(e.key)) press(e.key);
+      else if (e.key === 'Backspace') press('del');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  return (
+    <div className="keypad" role="group" aria-label="Pavé numérique">
+      {['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'].map((k) => (
+        <button type="button" key={k} className="key" aria-label={k === 'del' ? 'Effacer' : k} onClick={() => press(k)}>
+          {k === 'del' ? <Icon name="del" size={22} /> : k}
+        </button>
+      ))}
+    </div>
+  );
+};
+
+export const Avatar = ({ name, photo, size = 44 }: { name: string; photo?: string; size?: number }) => (
+  <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.42 }}>
+    {photo ? <img src={photo} alt="" /> : (name.trim().charAt(0) || 'F').toUpperCase()}
+  </span>
+);
+
+/** Anneau de progression (objectifs). */
+export const Ring = ({ pct, size = 58 }: { pct: number; size?: number }) => (
+  <span className="ring" style={{ width: size, height: size, ['--p' as string]: Math.max(0, Math.min(100, pct)) }}>
+    <span>{Math.round(pct)} %</span>
+  </span>
+);
+
+/** Petite pastille « Pro · bientôt ». */
+export const ProNote = ({ children }: { children: ReactNode }) => (
+  <p className="pro-note">
+    <span className="pro-badge">
+      <Icon name="star" size={13} /> Pro
+    </span>
+    <span>{children}</span>
+  </p>
 );

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PLACE_PRESETS, parseAmount, today, type Goal, type Place } from './lib';
+import { PERSO, PLACE_PRESETS, parseAmount, today, type Goal, type Place } from './lib';
 import type { Actions } from './store';
 import { AmountInput, Chips, Field, Icon } from './ui';
 
@@ -29,10 +29,11 @@ export const Onboarding = ({ actions }: { actions: Actions }) => {
     const places: Omit<Place, 'id'>[] = chosen.map((d) => ({
       name: d.name,
       color: d.color,
+      roomId: PERSO,
       start: parseAmount(d.amount),
       checkedAt: d.exact ? today() : null,
     }));
-    const goal: Goal | null = goalType
+    const goal: Omit<Goal, 'id'> | null = goalType
       ? {
           type: goalType,
           label:

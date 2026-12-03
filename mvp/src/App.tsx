@@ -1,30 +1,42 @@
 import { useEffect, useState } from 'react';
 import { LESSONS } from './lessons';
 import {
+  FREE_GOALS,
   activeDays,
+  addDays,
   dayLabel,
   dayNum,
   debtTotals,
   duesToPayThisMonth,
   goalProgress,
+  inPeriod,
   kindLabel,
   longDate,
   money,
+  monthEnd,
   monthKey,
-  monthLabel,
   monthShort,
   monthSpending,
+  monthStart,
+  periodSummary,
+  personDues,
   personTotals,
   placeBalance,
+  placesIn,
   planEnd,
   shiftMonth,
   signed,
   sortedDues,
+  short,
+  sortedGoals,
   today,
   totalBalance,
   type Due,
+  type Flow,
+  type Goal,
   type Kind,
   type Op,
+  type RoomFilter,
   type State,
 } from './lib';
 import { Onboarding } from './Onboarding';
@@ -34,19 +46,22 @@ import {
   AddOpSheet,
   AddPlaceSheet,
   GoalSheet,
+  RoomSheet,
   SavedSheet,
   SettleDueSheet,
   VerifySheet,
   personLine,
 } from './sheets';
 import { useStore, type Actions } from './store';
-import { Bar, Icon, PageHead } from './ui';
+import { Tour } from './Tour';
+import { Avatar, Bar, Chips, Icon, PageHead, ProNote, Ring } from './ui';
 
-type Tab = 'home' | 'spend' | 'debts' | 'dues';
+type Tab = 'home' | 'tx' | 'debts' | 'dues';
 type Page =
   | { type: 'place'; id: string }
   | { type: 'person'; id: string }
-  | { type: 'goal' }
+  | { type: 'goals' }
+  | { type: 'goal'; id: string }
   | { type: 'lessons' }
   | { type: 'lesson'; id: string }
   | { type: 'settings' };
@@ -57,8 +72,9 @@ type SheetState =
   | { type: 'settle'; due: Due }
   | { type: 'verify'; placeId: string }
   | { type: 'place' }
-  | { type: 'goal' }
-  | { type: 'saved' };
+  | { type: 'goal'; goal?: Goal }
+  | { type: 'saved'; goalId: string }
+  | { type: 'room'; roomId?: string };
 
 interface Ctx {
   s: State;
@@ -66,6 +82,8 @@ interface Ctx {
   open: (p: Page) => void;
   sheet: (x: SheetState) => void;
   go: (t: Tab) => void;
+  room: RoomFilter;
+  setRoom: (r: RoomFilter) => void;
 }
 
 const greet = () => {
@@ -73,7 +91,7 @@ const greet = () => {
   return h < 5 ? 'Bonsoir' : h < 18 ? 'Bonjour' : 'Bonsoir';
 };
 
-const OpRow = ({ s, o, onDelete }: { s: State; o: Op; onDelete?: () => void }) => {
+const OpRow = ({ s, o, onDelete, hideDay }: { s: State; o: Op; onDelete?: () => void; hideDay?: boolean }) => {
   const v = signed(o);
   const place = s.places.find((p) => p.id === o.placeId)?.name ?? 'Lieu supprimé';
   const person = o.personId ? s.people.find((p) => p.id === o.personId)?.name : undefined;
@@ -83,17 +101,24 @@ const OpRow = ({ s, o, onDelete }: { s: State; o: Op; onDelete?: () => void }) =
       : person
         ? `${kindLabel(o.kind)} · ${person}`
         : kindLabel(o.kind);
-  const meta = [o.kind === 'depense' || o.kind === 'entree' ? o.category : o.note, place, dayLabel(o.date)]
+  const meta = [
+    o.kind === 'depense' || o.kind === 'entree' ? (o.note ? o.category : undefined) : o.note,
+    place,
+    hideDay ? undefined : dayLabel(o.date),
+  ]
     .filter(Boolean)
     .join(' · ');
   return (
     <li className="op">
+      <span className={v < 0 ? 'op-icon out' : 'op-icon in'} aria-hidden="true">
+        {v < 0 ? '−' : '+'}
+      </span>
       <div className="op-main">
         <span className="op-title">{title}</span>
         <span className="muted small">{meta}</span>
       </div>
       <span className={v < 0 ? 'op-amount' : 'op-amount in'}>
-        {v < 0 ? '− ' : '+ '}
+        {v < 0 ? '− ' : '+ '}
         {money(Math.abs(v))}
       </span>
       {onDelete && (
@@ -112,91 +137,124 @@ const OpRow = ({ s, o, onDelete }: { s: State; o: Op; onDelete?: () => void }) =
   );
 };
 
-const GoalCard = ({ s, onOpen }: { s: State; onOpen: () => void }) => {
-  const g = s.goal;
-  const prog = goalProgress(s);
-  if (!g) {
-    return (
-      <button type="button" className="card card-btn" onClick={onOpen}>
-        <span className="card-title">Choisis un objectif</span>
-        <span className="muted small">Sortir de tes dettes, mettre de côté pour un projet…</span>
-      </button>
-    );
-  }
+const goalLine = (s: State, g: Goal) => {
+  const prog = goalProgress(s, g);
   const plan = prog ? planEnd(prog.left, g.weekly) : null;
-  return (
-    <button type="button" className="card card-dark card-btn" onClick={onOpen}>
-      <div className="row between">
-        <span className="card-title">{g.label}</span>
-        {prog && <span className="strong">{prog.pct} %</span>}
-      </div>
-      {prog && <Bar pct={prog.pct} tone="light" />}
-      <span className="small soft">
-        {g.type === 'clarte'
-          ? `Tu as noté ${activeDays(s)} jour${activeDays(s) > 1 ? 's' : ''} sur les 7 derniers. Vise chaque jour.`
-          : prog && prog.total === 0
-            ? g.type === 'dettes'
-              ? 'Ajoute tes dettes dans l’onglet Dettes pour suivre ta progression.'
-              : 'Fixe un montant à atteindre.'
-            : plan
-              ? `Ton plan : ${money(g.weekly)} par semaine. Fini vers le ${longDate(plan.date).replace(/^\S+ /, '')}.`
-              : prog && prog.left <= 0
-                ? 'Objectif atteint. Bravo !'
-                : 'Fixe un montant par semaine pour avoir ton plan.'}
-      </span>
-    </button>
-  );
+  if (g.doneAt) return `Atteint le ${longDate(g.doneAt).replace(/^\S+ /, '')}. Bravo !`;
+  if (g.type === 'clarte')
+    return `Tu as noté ${activeDays(s)} jour${activeDays(s) > 1 ? 's' : ''} sur les 7 derniers. Vise chaque jour.`;
+  if (prog && prog.total === 0)
+    return g.type === 'dettes'
+      ? 'Ajoute tes dettes dans l’onglet Dettes pour suivre ta progression.'
+      : 'Fixe un montant à atteindre.';
+  if (prog && prog.left <= 0) return 'Objectif atteint. Bravo !';
+  if (plan) return `${money(g.weekly)} par semaine · fini vers le ${longDate(plan.date).replace(/^\S+ /, '')}`;
+  return 'Fixe un montant par semaine pour avoir ton plan.';
 };
 
-const Home = ({ s, open, sheet, go }: Ctx) => {
-  const total = totalBalance(s);
+const goalPct = (s: State, g: Goal) => {
+  if (g.doneAt) return 100;
+  if (g.type === 'clarte') return Math.round((activeDays(s) / 7) * 100);
+  return goalProgress(s, g)?.pct ?? 0;
+};
+
+/** Sélecteur de room : « Tout », chaque room, et « + Room ». */
+const RoomSwitch = ({ s, room, setRoom, sheet }: Pick<Ctx, 's' | 'room' | 'setRoom' | 'sheet'>) => (
+  <div className="room-switch" data-tour="rooms" role="group" aria-label="Rooms">
+    {s.rooms.length > 1 && (
+      <button
+        type="button"
+        className={room === 'all' ? 'chip on' : 'chip'}
+        aria-pressed={room === 'all'}
+        onClick={() => setRoom('all')}
+      >
+        Tout
+      </button>
+    )}
+    {s.rooms.map((r) => (
+      <button
+        type="button"
+        key={r.id}
+        className={room === r.id || (s.rooms.length === 1 && room === 'all') ? 'chip on' : 'chip'}
+        aria-pressed={room === r.id}
+        onClick={() => setRoom(r.id)}
+      >
+        <span className="room-dot" style={{ background: r.color }} />
+        {r.name}
+      </button>
+    ))}
+    <button type="button" className="chip chip-add" onClick={() => sheet({ type: 'room' })}>
+      + Room
+    </button>
+  </div>
+);
+
+const Home = ({ s, open, sheet, go, room, setRoom }: Ctx) => {
+  const total = totalBalance(s, room);
   const toPay = duesToPayThisMonth(s);
-  const spend = monthSpending(s, monthKey(today()));
+  const spend = monthSpending(s, monthKey(today()), room);
   const debts = debtTotals(s);
   const next = sortedDues(s)[0];
+  const goal = sortedGoals(s)[0];
   const lessonToRead = LESSONS.find((l) => !s.lessonsRead.includes(l.id));
+  const places = placesIn(s, room);
+  const roomName = room === 'all' ? null : s.rooms.find((r) => r.id === room)?.name;
+  const recent = inPeriod(s, '0000-01-01', '9999-12-31', room).slice(0, 5);
+  const showDues = room === 'all' || s.rooms.length === 1;
   return (
     <>
       <header className="top">
-        <div>
-          <p className="muted small">{longDate(today())}</p>
-          <h1>
-            {greet()} {s.name}
-          </h1>
-        </div>
+        <button type="button" className="me" aria-label="Mon profil" onClick={() => open({ type: 'settings' })}>
+          <Avatar name={s.name} photo={s.photo} />
+          <span>
+            <span className="sub">{longDate(today())}</span>
+            <span className="h1">
+              {greet()} {s.name}
+            </span>
+          </span>
+        </button>
         <button type="button" className="icon-btn" aria-label="Réglages" onClick={() => open({ type: 'settings' })}>
           <Icon name="settings" size={20} />
         </button>
       </header>
 
-      <section className="card card-green">
-        <span className="small soft">Mon argent, tous lieux confondus</span>
-        <span className="hero">{money(total)}</span>
-        {toPay > 0 && (
-          <span className="pill-soft">
-            Après tes échéances à payer ce mois-ci : <b>{money(total - toPay)}</b>
+      <RoomSwitch s={s} room={room} setRoom={setRoom} sheet={sheet} />
+
+      <section className="hero" data-tour="hero">
+        <span className="hero-label">{roomName ? `Argent de la room ${roomName}` : 'Mon argent, tous lieux'}</span>
+        <span className="hero-amount">
+          {short(total)} <span>F</span>
+        </span>
+        {showDues && toPay > 0 && (
+          <span className="hero-pill">
+            Après tes échéances du mois : <b>{money(total - toPay)}</b>
           </span>
         )}
       </section>
 
-      <section className="card">
+      <section className="card" data-tour="places">
         <div className="row between">
           <h2 className="card-title">Où est mon argent</h2>
           <button type="button" className="link-btn" onClick={() => sheet({ type: 'place' })}>
             + Lieu
           </button>
         </div>
+        {places.length === 0 && (
+          <p className="muted small">
+            Aucun lieu dans cette room. Ajoute la caisse, le compte ou le Wave de l'activité.
+          </p>
+        )}
         <ul className="list">
-          {s.places.map((p) => (
+          {places.map((p) => (
             <li key={p.id}>
               <button type="button" className="place-row" onClick={() => open({ type: 'place', id: p.id })}>
-                <span className="dot" style={{ background: p.color }}>
+                <span className="dot" style={{ ['--c' as string]: p.color }}>
                   {p.name.charAt(0)}
                 </span>
                 <span className="place-main">
                   <span className="strong">{p.name}</span>
                   <span className={p.checkedAt ? 'small ok-ink' : 'small warn-ink'}>
-                    {p.checkedAt ? `Vérifié ${dayLabel(p.checkedAt)}` : 'Estimé, à vérifier'}
+                    {p.checkedAt ? `Vérifié ${dayLabel(p.checkedAt)}` : 'Estimé · à vérifier'}
                   </span>
                 </span>
                 <span className="strong">{money(placeBalance(s, p.id))}</span>
@@ -206,18 +264,86 @@ const Home = ({ s, open, sheet, go }: Ctx) => {
         </ul>
       </section>
 
-      <button type="button" className="card card-btn" onClick={() => go('spend')}>
-        <span className="muted small">Où part mon argent ce mois-ci</span>
-        <span className="big">{money(spend.total)} dépensés</span>
-        <span className="muted small">
-          {spend.cats.length
-            ? `Surtout : ${spend.cats
-                .slice(0, 2)
-                .map((c) => c.name.toLowerCase())
-                .join(', ')}`
-            : 'Rien de noté pour l’instant. Touche le + pour commencer.'}
-        </span>
+      <div className="grid2">
+        <button type="button" className="card card-btn mini" onClick={() => go('tx')}>
+          <span className="muted small">Dépensé ce mois</span>
+          <span className="mid">{money(spend.total)}</span>
+          <span className="stack" aria-hidden="true">
+            {spend.cats.slice(0, 4).map((c, i) => (
+              <i key={c.name} className={`s${i}`} style={{ flex: c.amount }} />
+            ))}
+            {spend.total === 0 && <i className="s4" style={{ flex: 1 }} />}
+          </span>
+          <span className="muted small">
+            {spend.cats[0] ? `Surtout ${spend.cats[0].name.toLowerCase()}` : 'Rien de noté encore'}
+          </span>
+        </button>
+        <button type="button" className="card card-btn mini" onClick={() => go('dues')}>
+          <span className="muted small">Prochaine échéance</span>
+          {next ? (
+            <>
+              <span className="mid ellipsis">{next.label}</span>
+              <span className="due">
+                <span className="due-day">{dayNum(next.date)}</span>
+                <span>
+                  {dayLabel(next.date)}
+                  <br />
+                  <b className={next.direction === 'payer' ? '' : 'ok-ink'}>
+                    {next.direction === 'payer' ? '' : '+'}
+                    {money(next.amount)}
+                  </b>
+                </span>
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="mid">Aucune</span>
+              <span className="muted small">Loyer, factures, dettes à rendre…</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      <button type="button" className="goal-card card-btn" onClick={() => open({ type: 'goals' })}>
+        {goal ? (
+          <>
+            <Ring pct={goalPct(s, goal)} />
+            <span className="place-main">
+              <span className="strong">{goal.label}</span>
+              <span className="small soft">{goalLine(s, goal)}</span>
+              {s.goals.length > 1 && (
+                <span className="small soft">
+                  + {s.goals.length - 1} autre{s.goals.length > 2 ? 's' : ''} objectif{s.goals.length > 2 ? 's' : ''}
+                </span>
+              )}
+            </span>
+          </>
+        ) : (
+          <span className="place-main">
+            <span className="strong">Choisis un objectif</span>
+            <span className="small soft">Sortir de tes dettes, mettre de côté pour un projet…</span>
+          </span>
+        )}
+        <Icon name="chevron" size={18} />
       </button>
+
+      <section className="card" data-tour="recent">
+        <div className="row between">
+          <h2 className="card-title">Dernières transactions</h2>
+          <button type="button" className="link-btn" onClick={() => go('tx')}>
+            Tout voir
+          </button>
+        </div>
+        {recent.length === 0 ? (
+          <p className="muted small">Rien de noté pour l'instant. Touche le + en bas pour commencer.</p>
+        ) : (
+          <ul className="list">
+            {recent.map((o) => (
+              <OpRow key={o.id} s={s} o={o} />
+            ))}
+          </ul>
+        )}
+      </section>
 
       <button type="button" className="card card-btn" onClick={() => go('debts')}>
         <span className="card-title">Qui me doit, à qui je dois</span>
@@ -233,32 +359,6 @@ const Home = ({ s, open, sheet, go }: Ctx) => {
         </div>
       </button>
 
-      <button type="button" className="card card-btn row-card" onClick={() => go('dues')}>
-        {next ? (
-          <>
-            <span className="date-box">
-              <span className="small muted">{monthShort(next.date)}</span>
-              <span className="big">{dayNum(next.date)}</span>
-            </span>
-            <span className="place-main">
-              <span className="muted small">Prochaine échéance · {dayLabel(next.date)}</span>
-              <span className="strong">{next.label}</span>
-            </span>
-            <span className={next.direction === 'payer' ? 'strong' : 'strong ok-ink'}>
-              {next.direction === 'payer' ? '' : '+'}
-              {money(next.amount)}
-            </span>
-          </>
-        ) : (
-          <span className="place-main">
-            <span className="strong">Aucune échéance</span>
-            <span className="muted small">Ajoute ton loyer, tes factures, ce qu'on doit te rendre…</span>
-          </span>
-        )}
-      </button>
-
-      <GoalCard s={s} onOpen={() => open({ type: 'goal' })} />
-
       {lessonToRead && (
         <button
           type="button"
@@ -273,101 +373,161 @@ const Home = ({ s, open, sheet, go }: Ctx) => {
   );
 };
 
-const Spend = ({ s, actions }: Ctx) => {
-  const [month, setMonth] = useState(monthKey(today()));
-  const sp = monthSpending(s, month);
-  const ops = s.ops
-    .filter((o) => monthKey(o.date) === month)
-    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
-  const isCurrent = month === monthKey(today());
+type Period = 'month' | 'last' | 'week' | 'custom';
+
+const Transactions = ({ s, actions, room, setRoom, sheet }: Ctx) => {
+  const [flow, setFlow] = useState<Flow>('all');
+  const [period, setPeriod] = useState<Period>('month');
+  const t = today();
+  const [from, setFrom] = useState(monthStart(t));
+  const [to, setTo] = useState(t);
+  const range: [string, string] =
+    period === 'month'
+      ? [monthStart(t), t]
+      : period === 'last'
+        ? [`${shiftMonth(monthKey(t), -1)}-01`, monthEnd(`${shiftMonth(monthKey(t), -1)}-01`)]
+        : period === 'week'
+          ? [addDays(t, -6), t]
+          : from <= to
+            ? [from, to]
+            : [to, from];
+  const all = inPeriod(s, range[0], range[1], room);
+  const out = periodSummary(all, 'depense');
+  const inc = periodSummary(all, 'entree');
+  const list = flow === 'all' ? all : all.filter((o) => o.kind === flow);
+  const focus = flow === 'entree' ? inc : out;
+  const days: { day: string; ops: Op[] }[] = [];
+  list.forEach((o) => {
+    const last = days[days.length - 1];
+    if (last && last.day === o.date) last.ops.push(o);
+    else days.push({ day: o.date, ops: [o] });
+  });
+  const dayTitle = (iso: string) => {
+    const l = dayLabel(iso);
+    const full = longDate(iso);
+    return /^\d/.test(l) ? full : `${l.charAt(0).toUpperCase()}${l.slice(1)} · ${full.replace(/^\S+ /, '')}`;
+  };
   return (
     <>
       <header className="top">
         <div>
-          <p className="muted small">Ce que tu as noté</p>
-          <h1>Où part mon argent</h1>
+          <p className="sub">Tout ce que tu as noté</p>
+          <h1>Transactions</h1>
         </div>
       </header>
-      <div className="month-nav">
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Mois précédent"
-          onClick={() => setMonth(shiftMonth(month, -1))}
-        >
-          <Icon name="back" size={18} />
-        </button>
-        <span className="strong">{monthLabel(month)}</span>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Mois suivant"
-          disabled={isCurrent}
-          onClick={() => setMonth(shiftMonth(month, 1))}
-        >
-          <Icon name="chevron" size={18} />
-        </button>
+      {s.rooms.length > 1 && <RoomSwitch s={s} room={room} setRoom={setRoom} sheet={sheet} />}
+      <div className="segmented" role="group" aria-label="Type">
+        {(
+          [
+            ['all', 'Tout'],
+            ['depense', 'Dépenses'],
+            ['entree', 'Entrées'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            type="button"
+            key={id}
+            className={flow === id ? 'on' : ''}
+            aria-pressed={flow === id}
+            onClick={() => setFlow(id)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
-      <section className="card">
-        <div className="grid2">
-          <div>
-            <span className="muted small">Dépensé</span>
-            <p className="big">{money(sp.total)}</p>
-          </div>
-          <div>
-            <span className="muted small">Entré</span>
-            <p className="big ok-ink">{money(sp.income)}</p>
-          </div>
+      <Chips
+        label="Période"
+        value={period}
+        onChange={setPeriod}
+        options={[
+          { id: 'month', label: 'Ce mois' },
+          { id: 'last', label: 'Mois dernier' },
+          { id: 'week', label: '7 derniers jours' },
+          { id: 'custom', label: 'Choisir les dates' },
+        ]}
+      />
+      {period === 'custom' && (
+        <div className="row gap">
+          <label className="field">
+            <span className="field-label">Du</span>
+            <input className="input" type="date" value={from} max={t} onChange={(e) => setFrom(e.target.value || t)} />
+          </label>
+          <label className="field">
+            <span className="field-label">Au</span>
+            <input className="input" type="date" value={to} max={t} onChange={(e) => setTo(e.target.value || t)} />
+          </label>
         </div>
-        {sp.cats.length === 0 && <p className="muted small">Aucune dépense notée ce mois-ci.</p>}
-        {sp.cats.map((c) => {
-          const pct = sp.total ? Math.round((c.amount / sp.total) * 100) : 0;
-          return (
-            <div className="cat" key={c.name}>
-              <div className="row between small">
-                <span className="strong">{c.name}</span>
-                <span>
-                  <b>{money(c.amount)}</b> <span className="muted">· {pct} %</span>
-                </span>
-              </div>
-              <Bar pct={pct} />
-            </div>
-          );
-        })}
-      </section>
-      {sp.cats[0] && sp.total > 0 && (
-        <p className="note">
-          <b>À retenir :</b> {sp.cats[0].name.toLowerCase()} représente{' '}
-          {Math.round((sp.cats[0].amount / sp.total) * 100)} % de tes dépenses. Regarde aussi les petites dépenses qui
-          reviennent souvent : ce sont elles qu'on oublie.
-        </p>
       )}
       <section className="card">
-        <h2 className="card-title">Opérations</h2>
-        {ops.length === 0 ? (
-          <p className="muted small">Rien ce mois-ci.</p>
-        ) : (
-          <ul className="list">
-            {ops.map((o) => (
-              <OpRow key={o.id} s={s} o={o} onDelete={() => actions.deleteOp(o.id)} />
-            ))}
-          </ul>
+        <div className="grid3">
+          <div>
+            <span className="muted small">Entrées</span>
+            <p className="mid ok-ink">{money(inc.total)}</p>
+          </div>
+          <div>
+            <span className="muted small">Dépenses</span>
+            <p className="mid">{money(out.total)}</p>
+          </div>
+          <div>
+            <span className="muted small">Reste</span>
+            <p className={inc.total - out.total < 0 ? 'mid warn-ink' : 'mid'}>{money(inc.total - out.total)}</p>
+          </div>
+        </div>
+        {flow !== 'all' && focus.cats.length > 0 && (
+          <div className="cats">
+            {focus.cats.map((c) => {
+              const pct = focus.total ? Math.round((c.amount / focus.total) * 100) : 0;
+              return (
+                <div className="cat" key={c.name}>
+                  <div className="row between small">
+                    <span className="strong">{c.name}</span>
+                    <span>
+                      <b>{money(c.amount)}</b> <span className="muted">· {pct} %</span>
+                    </span>
+                  </div>
+                  <Bar pct={pct} tone={flow === 'entree' ? 'green' : 'blue'} />
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {flow === 'all' && out.cats[0] && out.total > 0 && (
+          <p className="muted small">
+            Tes dépenses vont surtout dans <b>{out.cats[0].name.toLowerCase()}</b> (
+            {Math.round((out.cats[0].amount / out.total) * 100)} %). Touche « Dépenses » pour le détail.
+          </p>
         )}
       </section>
+      {days.length === 0 ? (
+        <p className="muted small center">Rien sur cette période.</p>
+      ) : (
+        days.map((d) => (
+          <section className="card" key={d.day}>
+            <h2 className="day-title">{dayTitle(d.day)}</h2>
+            <ul className="list">
+              {d.ops.map((o) => (
+                <OpRow key={o.id} s={s} o={o} hideDay onDelete={() => actions.deleteOp(o.id)} />
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
     </>
   );
 };
 
 const Debts = ({ s, open, sheet }: Ctx) => {
   const t = debtTotals(s);
-  const people = s.people.map((p) => ({ p, t: personTotals(s, p.id) }));
+  const people = s.people.map((p) => ({ p, t: personTotals(s, p.id), due: personDues(s, p.id)[0] }));
   const owe = people.filter((x) => x.t.owe > 0).sort((a, b) => a.t.owe - b.t.owe);
   const owed = people.filter((x) => x.t.owed > 0).sort((a, b) => b.t.owed - a.t.owed);
+  const dueText = (d?: Due) =>
+    d ? ` · ${d.date < today() ? 'en retard depuis le' : 'avant le'} ${longDate(d.date).replace(/^\S+ /, '')}` : '';
   return (
     <>
       <header className="top">
         <div>
-          <p className="muted small">Sans jugement, juste pour y voir clair</p>
+          <p className="sub">Sans jugement, juste pour y voir clair</p>
           <h1>Qui me doit, à qui je dois</h1>
         </div>
       </header>
@@ -391,7 +551,7 @@ const Debts = ({ s, open, sheet }: Ctx) => {
           <p className="muted small">Classées de la plus petite à la plus grande : commence par la première.</p>
         )}
         <ul className="list">
-          {owe.map(({ p, t: pt }) => {
+          {owe.map(({ p, t: pt, due }) => {
             const pct = pt.borrowedEver ? Math.round((pt.repaid / pt.borrowedEver) * 100) : 0;
             return (
               <li key={p.id}>
@@ -401,8 +561,9 @@ const Debts = ({ s, open, sheet }: Ctx) => {
                     <span className="strong">{money(pt.owe)}</span>
                   </div>
                   <Bar pct={pct} tone="amber" />
-                  <span className="muted small">
-                    {pct} % remboursé{p.note ? ` · ${p.note}` : ''}
+                  <span className={due && due.date < today() ? 'small warn-ink' : 'muted small'}>
+                    {pct} % remboursé{dueText(due?.direction === 'payer' ? due : undefined)}
+                    {p.note ? ` · ${p.note}` : ''}
                   </span>
                 </button>
               </li>
@@ -417,12 +578,16 @@ const Debts = ({ s, open, sheet }: Ctx) => {
         </div>
         {owed.length === 0 && <p className="muted small">Personne ne te doit d'argent pour l'instant.</p>}
         <ul className="list">
-          {owed.map(({ p, t: pt }) => (
+          {owed.map(({ p, t: pt, due }) => (
             <li key={p.id}>
               <button type="button" className="place-row" onClick={() => open({ type: 'person', id: p.id })}>
                 <span className="place-main">
                   <span className="strong">{p.name}</span>
-                  {p.note && <span className="muted small">{p.note}</span>}
+                  <span className="muted small">
+                    {[p.note, dueText(due?.direction === 'recevoir' ? due : undefined).replace(/^ · /, '')]
+                      .filter(Boolean)
+                      .join(' · ') || 'Pas de date prévue'}
+                  </span>
                 </span>
                 <span className="strong">{money(pt.owed)}</span>
               </button>
@@ -442,7 +607,7 @@ const Dues = ({ s, sheet, actions }: Ctx) => {
     <>
       <header className="top">
         <div>
-          <p className="muted small">Les dates à ne pas rater</p>
+          <p className="sub">Les dates à ne pas rater</p>
           <h1>Mes échéances</h1>
         </div>
       </header>
@@ -451,7 +616,7 @@ const Dues = ({ s, sheet, actions }: Ctx) => {
       </button>
       {list.length === 0 && (
         <p className="muted small center">
-          Loyer, électricité, tontine, scolarité, un remboursement attendu… Ajoute-les ici.
+          Loyer, électricité, tontine, scolarité, une dette à rendre… Ajoute-les ici.
         </p>
       )}
       {list.map((d) => {
@@ -471,7 +636,7 @@ const Dues = ({ s, sheet, actions }: Ctx) => {
               <span className="muted small">
                 {late ? 'En retard' : dayLabel(d.date)}
                 {d.monthly ? ' · chaque mois' : ''}
-                {person ? ` · ${person}` : ''}
+                {person ? ` · dette avec ${person}` : ''}
               </span>
             </span>
             <div className="col">
@@ -510,12 +675,23 @@ const PlacePage = ({ s, id, actions, sheet, back }: Ctx & { id: string; back: ()
       <PageHead title={p.name} onBack={back} sub={p.checkedAt ? `Vérifié ${dayLabel(p.checkedAt)}` : 'Solde estimé'} />
       <section className="card">
         <span className="muted small">Solde d'après FinApp</span>
-        <span className="hero dark">{money(placeBalance(s, id))}</span>
+        <span className="hero-amount ink">{money(placeBalance(s, id))}</span>
         <button type="button" className="btn" onClick={() => sheet({ type: 'verify', placeId: id })}>
           Vérifier le solde
         </button>
         <span className="muted small">Regarde ton appli ou compte tes espèces, et indique le vrai montant.</span>
       </section>
+      {s.rooms.length > 1 && (
+        <section className="card">
+          <h2 className="card-title">Room</h2>
+          <Chips
+            label="Room du lieu"
+            value={p.roomId}
+            onChange={(r) => actions.movePlace(id, r)}
+            options={s.rooms.map((r) => ({ id: r.id, label: r.name }))}
+          />
+        </section>
+      )}
       <section className="card">
         <h2 className="card-title">Historique</h2>
         {ops.length === 0 ? (
@@ -561,6 +737,7 @@ const PersonPage = ({ s, id, actions, sheet, back }: Ctx & { id: string; back: (
   if (!p) return null;
   const t = personTotals(s, id);
   const ops = s.ops.filter((o) => o.personId === id);
+  const dues = personDues(s, id);
   return (
     <>
       <PageHead title={p.name} onBack={back} sub={personLine(s, id)} />
@@ -574,6 +751,26 @@ const PersonPage = ({ s, id, actions, sheet, back }: Ctx & { id: string; back: (
           <span className="big">{money(Math.max(0, t.owed))}</span>
         </div>
       </div>
+      {dues.length > 0 && (
+        <section className="card">
+          <h2 className="card-title">Dates prévues</h2>
+          <ul className="list">
+            {dues.map((d) => (
+              <li className="op" key={d.id}>
+                <span className={d.date < today() ? 'date-box sm late' : 'date-box sm'}>
+                  <span className="small">{monthShort(d.date)}</span>
+                  <span className="strong">{dayNum(d.date)}</span>
+                </span>
+                <div className="op-main">
+                  <span className="op-title">{d.label}</span>
+                  <span className="muted small">{d.date < today() ? 'En retard' : dayLabel(d.date)}</span>
+                </div>
+                <span className="op-amount">{money(d.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="row gap wrap">
         {t.owe > 0 && (
           <button
@@ -650,89 +847,41 @@ const PersonPage = ({ s, id, actions, sheet, back }: Ctx & { id: string; back: (
   );
 };
 
-const GoalPage = ({ s, sheet, open, back }: Ctx & { back: () => void }) => {
-  const g = s.goal;
-  const prog = goalProgress(s);
-  const plan = g && prog ? planEnd(prog.left, g.weekly) : null;
-  const debts = s.people
-    .map((p) => ({ p, owe: personTotals(s, p.id).owe }))
-    .filter((x) => x.owe > 0)
-    .sort((a, b) => a.owe - b.owe);
+const GoalsPage = ({ s, sheet, open, back }: Ctx & { back: () => void }) => {
+  const goals = sortedGoals(s);
+  const active = s.goals.filter((g) => !g.doneAt).length;
+  const atLimit = active >= FREE_GOALS;
   return (
     <>
-      <PageHead title="Mon objectif" onBack={back} />
-      {!g ? (
-        <button type="button" className="btn" onClick={() => sheet({ type: 'goal' })}>
-          Choisir un objectif
+      <PageHead title="Mes objectifs" onBack={back} sub={`${active} en cours sur ${FREE_GOALS} possibles`} />
+      {goals.length === 0 && (
+        <p className="muted small center">Un objectif, un plan chaque semaine, et FinApp te dit quand tu auras fini.</p>
+      )}
+      {goals.map((g, i) => (
+        <button
+          type="button"
+          key={g.id}
+          className={i === 0 && !g.doneAt ? 'goal-card card-btn' : 'card card-btn row-card'}
+          onClick={() => open({ type: 'goal', id: g.id })}
+        >
+          <Ring pct={goalPct(s, g)} />
+          <span className="place-main">
+            {i === 0 && !g.doneAt && <span className="eyebrow light">Prioritaire</span>}
+            <span className="strong">{g.label}</span>
+            <span className={i === 0 && !g.doneAt ? 'small soft' : 'muted small'}>{goalLine(s, g)}</span>
+          </span>
+          <Icon name="chevron" size={18} />
         </button>
+      ))}
+      {atLimit ? (
+        <ProNote>
+          Tu as {FREE_GOALS} objectifs en cours, le maximum de la version gratuite. Objectifs illimités avec FinApp Pro,
+          bientôt disponible.
+        </ProNote>
       ) : (
-        <>
-          <section className="card card-dark">
-            <span className="card-title">{g.label}</span>
-            {prog ? (
-              <>
-                <div className="row between small soft">
-                  <span>
-                    {money(prog.done)} {g.type === 'dettes' ? 'remboursés' : 'mis de côté'}
-                  </span>
-                  <span>sur {money(prog.total)}</span>
-                </div>
-                <Bar pct={prog.pct} tone="light" />
-                <span className="hero">{prog.pct} %</span>
-              </>
-            ) : (
-              <span className="small soft">
-                Tu as noté quelque chose {activeDays(s)} jour{activeDays(s) > 1 ? 's' : ''} sur les 7 derniers.
-                L'objectif : tous les jours.
-              </span>
-            )}
-          </section>
-          {g.type !== 'clarte' && (
-            <section className="card">
-              <h2 className="card-title">Mon plan</h2>
-              {g.weekly ? (
-                <ol className="steps">
-                  <li>
-                    Je mets <b>{money(g.weekly)}</b> {g.type === 'dettes' ? 'sur mes dettes' : 'de côté'} chaque
-                    semaine.
-                  </li>
-                  {g.type === 'dettes' && debts[0] && (
-                    <li>
-                      Je rembourse d'abord <b>{debts[0].p.name}</b> ({money(debts[0].owe)}), la plus petite
-                      {debts[1] ? `, puis ${debts[1].p.name}` : ''}.
-                    </li>
-                  )}
-                  {plan ? (
-                    <li>
-                      À ce rythme, c'est fini dans{' '}
-                      <b>
-                        {plan.weeks} semaine{plan.weeks > 1 ? 's' : ''}
-                      </b>
-                      , vers le {longDate(plan.date).replace(/^\S+ /, '')}.
-                    </li>
-                  ) : (
-                    prog && prog.left <= 0 && prog.total > 0 && <li>Objectif atteint. Bravo !</li>
-                  )}
-                </ol>
-              ) : (
-                <p className="muted small">
-                  Indique combien tu peux y mettre par semaine, et FinApp te dira quand tu auras fini.
-                </p>
-              )}
-              {g.type === 'epargne' && (
-                <button type="button" className="btn" onClick={() => sheet({ type: 'saved' })}>
-                  J'ai mis de côté
-                </button>
-              )}
-              {g.type === 'dettes' && prog && prog.total === 0 && (
-                <p className="muted small">Ajoute tes dettes dans l'onglet Dettes pour voir ta progression.</p>
-              )}
-            </section>
-          )}
-          <button type="button" className="btn btn-ghost" onClick={() => sheet({ type: 'goal' })}>
-            Changer mon objectif
-          </button>
-        </>
+        <button type="button" className="btn" onClick={() => sheet({ type: 'goal' })}>
+          + Ajouter un objectif
+        </button>
       )}
       <button type="button" className="card card-amber card-btn" onClick={() => open({ type: 'lessons' })}>
         <span className="eyebrow">Apprendre</span>
@@ -740,6 +889,108 @@ const GoalPage = ({ s, sheet, open, back }: Ctx & { back: () => void }) => {
           {s.lessonsRead.length} leçon{s.lessonsRead.length > 1 ? 's' : ''} lue{s.lessonsRead.length > 1 ? 's' : ''} sur{' '}
           {LESSONS.length}
         </span>
+      </button>
+    </>
+  );
+};
+
+const GoalPage = ({ s, id, sheet, actions, back }: Ctx & { id: string; back: () => void }) => {
+  const g = s.goals.find((x) => x.id === id);
+  if (!g) return null;
+  const prog = goalProgress(s, g);
+  const plan = prog ? planEnd(prog.left, g.weekly) : null;
+  const first = sortedGoals(s)[0]?.id === id;
+  const debts = s.people
+    .map((p) => ({ p, owe: personTotals(s, p.id).owe }))
+    .filter((x) => x.owe > 0)
+    .sort((a, b) => a.owe - b.owe);
+  return (
+    <>
+      <PageHead title={g.label} onBack={back} sub={first && !g.doneAt ? 'Objectif prioritaire' : 'Objectif'} />
+      <section className="goal-card big">
+        <Ring pct={goalPct(s, g)} size={84} />
+        <span className="place-main">
+          {prog ? (
+            <>
+              <span className="strong">
+                {money(prog.done)} {g.type === 'dettes' ? 'remboursés' : 'mis de côté'}
+              </span>
+              <span className="small soft">sur {money(prog.total)}</span>
+            </>
+          ) : (
+            <span className="small soft">{goalLine(s, g)}</span>
+          )}
+        </span>
+      </section>
+      {g.type !== 'clarte' && !g.doneAt && (
+        <section className="card">
+          <h2 className="card-title">Mon plan</h2>
+          {g.weekly ? (
+            <ol className="steps">
+              <li>
+                Je mets <b>{money(g.weekly)}</b> {g.type === 'dettes' ? 'sur mes dettes' : 'de côté'} chaque semaine.
+              </li>
+              {g.type === 'dettes' && debts[0] && (
+                <li>
+                  Je rembourse d'abord <b>{debts[0].p.name}</b> ({money(debts[0].owe)}), la plus petite
+                  {debts[1] ? `, puis ${debts[1].p.name}` : ''}.
+                </li>
+              )}
+              {plan ? (
+                <li>
+                  À ce rythme, c'est fini dans{' '}
+                  <b>
+                    {plan.weeks} semaine{plan.weeks > 1 ? 's' : ''}
+                  </b>
+                  , vers le {longDate(plan.date).replace(/^\S+ /, '')}.
+                </li>
+              ) : (
+                prog && prog.left <= 0 && prog.total > 0 && <li>Objectif atteint. Bravo !</li>
+              )}
+            </ol>
+          ) : (
+            <p className="muted small">
+              Indique combien tu peux y mettre par semaine, et FinApp te dira quand tu auras fini.
+            </p>
+          )}
+          {g.type === 'epargne' && (
+            <button type="button" className="btn" onClick={() => sheet({ type: 'saved', goalId: g.id })}>
+              J'ai mis de côté
+            </button>
+          )}
+          {g.type === 'dettes' && prog && prog.total === 0 && (
+            <p className="muted small">Ajoute tes dettes dans l'onglet Dettes pour voir ta progression.</p>
+          )}
+        </section>
+      )}
+      <div className="row gap wrap">
+        <button type="button" className="btn btn-ghost grow" onClick={() => sheet({ type: 'goal', goal: g })}>
+          Modifier
+        </button>
+        {!first && !g.doneAt && (
+          <button type="button" className="btn btn-ghost grow" onClick={() => actions.prioritizeGoal(g.id)}>
+            Rendre prioritaire
+          </button>
+        )}
+      </div>
+      <button
+        type="button"
+        className={g.doneAt ? 'btn btn-ghost' : 'btn btn-soft'}
+        onClick={() => actions.setGoalDone(g.id, !g.doneAt)}
+      >
+        {g.doneAt ? 'Le remettre en cours' : "Je l'ai atteint"}
+      </button>
+      <button
+        type="button"
+        className="link-btn danger"
+        onClick={() => {
+          if (window.confirm(`Supprimer l'objectif « ${g.label} » ?`)) {
+            actions.deleteGoal(g.id);
+            back();
+          }
+        }}
+      >
+        Supprimer cet objectif
       </button>
     </>
   );
@@ -794,7 +1045,31 @@ const LessonPage = ({ s, id, actions, back }: Ctx & { id: string; back: () => vo
   );
 };
 
-const SettingsPage = ({ s, actions, back }: Ctx & { back: () => void }) => {
+/** Réduit la photo (carré 192 px, JPEG) pour qu'elle reste légère dans le téléphone. */
+const shrinkPhoto = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const size = 192;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      if (!ctx) return reject(new Error('canvas'));
+      const side = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('image'));
+    };
+    img.src = url;
+  });
+
+const SettingsPage = ({ s, actions, sheet, back }: Ctx & { back: () => void }) => {
   const exportData = () => {
     const blob = new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -814,20 +1089,109 @@ const SettingsPage = ({ s, actions, back }: Ctx & { back: () => void }) => {
       })
       .catch(() => window.alert("Ce fichier n'est pas une sauvegarde FinApp."));
   };
+  const custom = [
+    ...s.customCats.depense.map((c) => ({ kind: 'depense' as const, c })),
+    ...s.customCats.entree.map((c) => ({ kind: 'entree' as const, c })),
+  ];
   return (
     <>
       <PageHead title="Réglages" onBack={back} />
-      <section className="card">
-        <label className="field">
-          <span className="field-label">Ton prénom</span>
-          <input
-            className="input"
-            aria-label="Ton prénom"
-            value={s.name}
-            onChange={(e) => actions.setName(e.target.value)}
-          />
-        </label>
+      <section className="card profile">
+        <Avatar name={s.name} photo={s.photo} size={76} />
+        <div className="place-main">
+          <label className="field">
+            <span className="field-label">Ton prénom</span>
+            <input
+              className="input"
+              aria-label="Ton prénom"
+              value={s.name}
+              onChange={(e) => actions.setName(e.target.value)}
+            />
+          </label>
+          <div className="row gap">
+            <label className="link-btn file-btn">
+              <Icon name="camera" size={16} /> {s.photo ? 'Changer la photo' : 'Ajouter une photo'}
+              <input
+                type="file"
+                accept="image/*"
+                aria-label="Photo de profil"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f)
+                    shrinkPhoto(f)
+                      .then(actions.setPhoto)
+                      .catch(() => window.alert("Cette image n'a pas pu être ouverte."));
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            {s.photo && (
+              <button type="button" className="link-btn danger" onClick={() => actions.setPhoto(undefined)}>
+                Retirer
+              </button>
+            )}
+          </div>
+        </div>
       </section>
+      <section className="card">
+        <div className="row between">
+          <h2 className="card-title">Mes rooms</h2>
+          <button type="button" className="link-btn" onClick={() => sheet({ type: 'room' })}>
+            + Room
+          </button>
+        </div>
+        <p className="muted small">Sépare l'argent d'une activité (boutique, commerce…) de ton argent perso.</p>
+        <ul className="list">
+          {s.rooms.map((r) => (
+            <li key={r.id}>
+              <button type="button" className="place-row" onClick={() => sheet({ type: 'room', roomId: r.id })}>
+                <span className="dot" style={{ ['--c' as string]: r.color }}>
+                  {r.name.charAt(0)}
+                </span>
+                <span className="place-main">
+                  <span className="strong">{r.name}</span>
+                  <span className="muted small">
+                    {placesIn(s, r.id).length} lieu{placesIn(s, r.id).length > 1 ? 'x' : ''} ·{' '}
+                    {money(totalBalance(s, r.id))}
+                  </span>
+                </span>
+                <Icon name="edit" size={16} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {custom.length > 0 && (
+        <section className="card">
+          <h2 className="card-title">Mes catégories</h2>
+          <div className="chips">
+            {custom.map(({ kind, c }) => (
+              <button
+                type="button"
+                key={kind + c}
+                className="chip"
+                aria-label={`Retirer la catégorie ${c}`}
+                onClick={() => {
+                  if (window.confirm(`Retirer « ${c} » de la liste ? Les opérations déjà notées la gardent.`))
+                    actions.removeCategory(kind, c);
+                }}
+              >
+                {c} <span className="muted">×</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      <button
+        type="button"
+        className="btn btn-ghost"
+        onClick={() => {
+          actions.restartTour();
+          back();
+        }}
+      >
+        Revoir la visite guidée
+      </button>
       <section className="card">
         <h2 className="card-title">Tes données</h2>
         <p className="muted small">
@@ -881,6 +1245,7 @@ export const App = () => {
   const [stack, setStack] = useState<Page[]>([]);
   const [sheetState, setSheet] = useState<SheetState | null>(null);
   const [toast, setToast] = useState('');
+  const [room, setRoom] = useState<RoomFilter>('all');
 
   useEffect(() => {
     if (!toast) return;
@@ -891,6 +1256,9 @@ export const App = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [tab, stack.length]);
+
+  // Si la room choisie a été supprimée, on revient sur « Tout ».
+  const roomOk = room === 'all' || s.rooms.some((r) => r.id === room) ? room : 'all';
 
   if (!s.onboarded) return <Onboarding actions={actions} />;
 
@@ -906,8 +1274,11 @@ export const App = () => {
       setStack([]);
       setTab(t);
     },
+    room: roomOk,
+    setRoom,
   };
   const back = () => setStack((st) => st.slice(0, -1));
+  const close = () => setSheet(null);
   const done = (msg: string) => {
     setSheet(null);
     setToast(msg);
@@ -917,20 +1288,22 @@ export const App = () => {
   let content;
   if (page?.type === 'place') content = <PlacePage {...ctx} id={page.id} back={back} />;
   else if (page?.type === 'person') content = <PersonPage {...ctx} id={page.id} back={back} />;
-  else if (page?.type === 'goal') content = <GoalPage {...ctx} back={back} />;
+  else if (page?.type === 'goals') content = <GoalsPage {...ctx} back={back} />;
+  else if (page?.type === 'goal') content = <GoalPage {...ctx} id={page.id} back={back} />;
   else if (page?.type === 'lessons') content = <LessonsPage {...ctx} back={back} />;
   else if (page?.type === 'lesson') content = <LessonPage {...ctx} id={page.id} back={back} />;
   else if (page?.type === 'settings') content = <SettingsPage {...ctx} back={back} />;
-  else if (tab === 'spend') content = <Spend {...ctx} />;
+  else if (tab === 'tx') content = <Transactions {...ctx} />;
   else if (tab === 'debts') content = <Debts {...ctx} />;
   else if (tab === 'dues') content = <Dues {...ctx} />;
   else content = <Home {...ctx} />;
 
-  const navBtn = (t: Tab, label: string, icon: 'home' | 'chart' | 'swap' | 'calendar') => (
+  const navBtn = (t: Tab, label: string, icon: 'home' | 'list' | 'swap' | 'calendar') => (
     <button
       type="button"
       className={tab === t && !page ? 'nav-btn on' : 'nav-btn'}
       aria-current={tab === t && !page ? 'page' : undefined}
+      data-tour={`nav-${t}`}
       onClick={() => ctx.go(t)}
     >
       <Icon name={icon} />
@@ -938,18 +1311,22 @@ export const App = () => {
     </button>
   );
 
+  const showTour = !s.tourDone && !sheetState && !page && tab === 'home';
+
   return (
     <div className="app">
+      <div className="aurora" aria-hidden="true" />
       <main className="content">{content}</main>
 
       <nav className="nav" aria-label="Navigation">
         {navBtn('home', 'Accueil', 'home')}
-        {navBtn('spend', 'Dépenses', 'chart')}
+        {navBtn('tx', 'Transactions', 'list')}
         <div className="nav-plus-wrap">
           <button
             type="button"
             className="nav-plus"
             aria-label="Noter une opération"
+            data-tour="plus"
             onClick={() => ctx.sheet({ type: 'op' })}
           >
             <Icon name="plus" size={28} />
@@ -965,39 +1342,55 @@ export const App = () => {
         </div>
       )}
 
+      {showTour && <Tour name={s.name} onDone={actions.finishTour} />}
+
       {sheetState?.type === 'op' && (
         <AddOpSheet
           s={s}
           actions={actions}
           initialKind={sheetState.kind}
           initialPerson={sheetState.personId}
-          onClose={() => setSheet(null)}
+          onClose={close}
           onDone={done}
         />
       )}
-      {sheetState?.type === 'debt' && (
-        <AddDebtSheet s={s} actions={actions} onClose={() => setSheet(null)} onDone={done} />
-      )}
-      {sheetState?.type === 'due' && (
-        <AddDueSheet s={s} actions={actions} onClose={() => setSheet(null)} onDone={done} />
-      )}
+      {sheetState?.type === 'debt' && <AddDebtSheet s={s} actions={actions} onClose={close} onDone={done} />}
+      {sheetState?.type === 'due' && <AddDueSheet s={s} actions={actions} onClose={close} onDone={done} />}
       {sheetState?.type === 'settle' && (
-        <SettleDueSheet s={s} due={sheetState.due} actions={actions} onClose={() => setSheet(null)} onDone={done} />
+        <SettleDueSheet s={s} due={sheetState.due} actions={actions} onClose={close} onDone={done} />
       )}
       {sheetState?.type === 'verify' && (
-        <VerifySheet
-          s={s}
-          placeId={sheetState.placeId}
+        <VerifySheet s={s} placeId={sheetState.placeId} actions={actions} onClose={close} onDone={done} />
+      )}
+      {sheetState?.type === 'place' && (
+        <AddPlaceSheet s={s} actions={actions} room={roomOk} onClose={close} onDone={done} />
+      )}
+      {sheetState?.type === 'goal' && (
+        <GoalSheet
+          goal={sheetState.goal}
           actions={actions}
-          onClose={() => setSheet(null)}
-          onDone={done}
+          onClose={close}
+          onDone={(msg, id) => {
+            done(msg);
+            if (!sheetState.goal) setStack((st) => [...st, { type: 'goal', id }]);
+          }}
         />
       )}
-      {sheetState?.type === 'place' && <AddPlaceSheet actions={actions} onClose={() => setSheet(null)} onDone={done} />}
-      {sheetState?.type === 'goal' && (
-        <GoalSheet goal={s.goal} actions={actions} onClose={() => setSheet(null)} onDone={done} />
+      {sheetState?.type === 'saved' && (
+        <SavedSheet goalId={sheetState.goalId} actions={actions} onClose={close} onDone={done} />
       )}
-      {sheetState?.type === 'saved' && <SavedSheet actions={actions} onClose={() => setSheet(null)} onDone={done} />}
+      {sheetState?.type === 'room' && (
+        <RoomSheet
+          s={s}
+          actions={actions}
+          roomId={sheetState.roomId}
+          onClose={close}
+          onDone={(msg, id) => {
+            done(msg);
+            if (id && !sheetState.roomId) setRoom(id);
+          }}
+        />
+      )}
     </div>
   );
 };

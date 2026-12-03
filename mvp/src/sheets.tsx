@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import {
-  EXPENSE_CATS,
-  INCOME_CATS,
+  FREE_ROOMS,
   KINDS,
+  PERSO,
   PLACE_COLORS,
+  ROOM_COLORS,
+  catsFor,
+  isOut,
   money,
+  short,
   needsPerson,
   parseAmount,
   personTotals,
@@ -16,7 +20,7 @@ import {
   type State,
 } from './lib';
 import type { Actions } from './store';
-import { AmountInput, Chips, Field, Sheet } from './ui';
+import { AmountDisplay, AmountInput, Chips, Field, Keypad, ProNote, Sheet } from './ui';
 
 type Done = (msg: string) => void;
 
@@ -57,6 +61,76 @@ const PersonPicker = ({
   </Field>
 );
 
+/** Catégories en pastilles, avec « + Nouvelle » pour créer la sienne. */
+const CategoryPicker = ({
+  s,
+  actions,
+  kind,
+  value,
+  onChange,
+}: {
+  s: State;
+  actions: Actions;
+  kind: 'depense' | 'entree';
+  value: string;
+  onChange: (v: string) => void;
+}) => {
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const add = () => {
+    const n = name.trim().replace(/^./, (c) => c.toUpperCase());
+    if (!n) return;
+    actions.addCategory(kind, n);
+    onChange(n);
+    setName('');
+    setAdding(false);
+  };
+  return (
+    <Field label="Catégorie">
+      <Chips
+        label="Catégorie"
+        value={value}
+        onChange={(v) => (v === '__new' ? setAdding(true) : onChange(v))}
+        options={[...catsFor(s, kind).map((c) => ({ id: c, label: c })), { id: '__new', label: '+ Nouvelle' }]}
+      />
+      {adding && (
+        <div className="row gap inline-add">
+          <input
+            className="input"
+            autoFocus
+            aria-label="Nom de la nouvelle catégorie"
+            placeholder={kind === 'depense' ? 'Ex. Coiffure, Tontine' : 'Ex. Commissions'}
+            value={name}
+            maxLength={24}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && add()}
+          />
+          <button type="button" className="btn btn-sm" disabled={!name.trim()} onClick={add}>
+            Ajouter
+          </button>
+        </div>
+      )}
+    </Field>
+  );
+};
+
+/** Date limite facultative pour rendre / recevoir l'argent d'une dette. */
+const DebtDueField = ({ owe, value, onChange }: { owe: boolean; value: string; onChange: (v: string) => void }) => (
+  <Field
+    label={owe ? 'À rendre avant le (facultatif)' : 'On doit me rendre avant le (facultatif)'}
+    hint="La date apparaîtra dans tes échéances pour ne pas l'oublier."
+  >
+    <input
+      className="input"
+      type="date"
+      aria-label={owe ? 'À rendre avant le' : 'On doit me rendre avant le'}
+      min={today()}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  </Field>
+);
+
 export const AddOpSheet = ({
   s,
   actions,
@@ -81,41 +155,71 @@ export const AddOpSheet = ({
   const [newName, setNewName] = useState('');
   const [date, setDate] = useState(today());
   const [note, setNote] = useState('');
+  const [dueDate, setDueDate] = useState('');
+  const [more, setMore] = useState(false);
 
   const n = parseAmount(amount);
   const withPerson = needsPerson(kind);
   const personOk = !withPerson || (personId && personId !== 'new') || newName.trim();
   const ok = n > 0 && placeId && personOk;
-  const cats = kind === 'depense' ? EXPENSE_CATS : kind === 'entree' ? INCOME_CATS : null;
+  const catKind = kind === 'depense' || kind === 'entree' ? kind : null;
   const help = KINDS.find((k) => k.id === kind)?.help;
+  const newDebt = kind === 'emprunte' || kind === 'prete';
+  const multiRoom = s.rooms.length > 1;
 
   const submit = () => {
     if (!ok) return;
     let pid: string | undefined;
+    let personName = '';
     if (withPerson) {
-      pid =
-        newName.trim() && (personId === 'new' || !personId || s.people.length === 0)
-          ? actions.addPerson({ name: newName.trim(), startOwe: 0, startOwed: 0 })
-          : personId;
+      if (newName.trim() && (personId === 'new' || !personId || s.people.length === 0)) {
+        personName = newName.trim();
+        pid = actions.addPerson({ name: personName, startOwe: 0, startOwed: 0 });
+      } else {
+        pid = personId;
+        personName = s.people.find((p) => p.id === personId)?.name ?? '';
+      }
     }
     actions.addOp({
       kind,
       amount: n,
       placeId,
-      category: cats ? category || 'Autre' : undefined,
+      category: catKind ? category || 'Autre' : undefined,
       personId: pid,
       note: note.trim() || undefined,
       date,
     });
+    if (newDebt && dueDate && pid) {
+      actions.addDue({
+        direction: kind === 'emprunte' ? 'payer' : 'recevoir',
+        label: kind === 'emprunte' ? `Rendre à ${personName}` : `${personName} me rend`,
+        amount: n,
+        date: dueDate,
+        monthly: false,
+        personId: pid,
+      });
+    }
     const place = s.places.find((p) => p.id === placeId)?.name ?? '';
     onDone(`C'est noté : ${money(n)}, ${place}.`);
   };
 
   return (
-    <Sheet title="Noter une opération" onClose={onClose}>
-      <AmountInput big autoFocus label="Montant" value={amount} onChange={setAmount} />
+    <Sheet
+      title="Noter une opération"
+      onClose={onClose}
+      footer={
+        <>
+          <Keypad value={amount} onChange={setAmount} />
+          <button type="button" className="btn btn-cta" disabled={!ok} onClick={submit}>
+            Enregistrer
+          </button>
+        </>
+      }
+    >
+      <AmountDisplay label="Montant" value={amount} />
       <Field label="C'est…">
         <Chips
+          scroll
           label="Type d'opération"
           value={kind}
           onChange={setKind}
@@ -123,57 +227,50 @@ export const AddOpSheet = ({
         />
         {help && <span className="field-hint">{help}</span>}
       </Field>
-      {cats && (
-        <Field label="Catégorie">
-          <Chips
-            label="Catégorie"
-            value={category}
-            onChange={setCategory}
-            options={cats.map((c) => ({ id: c, label: c }))}
-          />
-        </Field>
-      )}
+      {catKind && <CategoryPicker s={s} actions={actions} kind={catKind} value={category} onChange={setCategory} />}
       {withPerson && (
         <PersonPicker s={s} value={personId} onChange={setPersonId} newName={newName} onNewName={setNewName} />
       )}
-      <Field
-        label={
-          kind === 'depense' || kind === 'rembourse' || kind === 'prete'
-            ? "D'où part l'argent ?"
-            : 'Où arrive l’argent ?'
-        }
-      >
+      {newDebt && <DebtDueField owe={kind === 'emprunte'} value={dueDate} onChange={setDueDate} />}
+      <Field label={isOut(kind) ? "D'où part l'argent ?" : 'Où arrive l’argent ?'}>
         <Chips
+          scroll
           label="Lieu"
           value={placeId}
           onChange={setPlaceId}
-          options={s.places.map((p) => ({ id: p.id, label: p.name }))}
+          options={s.places.map((p) => ({
+            id: p.id,
+            label: multiRoom ? `${p.name} · ${s.rooms.find((r) => r.id === p.roomId)?.name ?? ''}` : p.name,
+          }))}
         />
       </Field>
-      <div className="row gap">
-        <Field label="Date">
-          <input
-            className="input"
-            aria-label="Date"
-            type="date"
-            value={date}
-            max={today()}
-            onChange={(e) => setDate(e.target.value || today())}
-          />
-        </Field>
-        <Field label="Note (facultatif)">
-          <input
-            className="input"
-            aria-label="Note"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Ex. marché"
-          />
-        </Field>
-      </div>
-      <button type="button" className="btn" disabled={!ok} onClick={submit}>
-        Enregistrer
-      </button>
+      {more ? (
+        <div className="row gap">
+          <Field label="Date">
+            <input
+              className="input"
+              aria-label="Date"
+              type="date"
+              value={date}
+              max={today()}
+              onChange={(e) => setDate(e.target.value || today())}
+            />
+          </Field>
+          <Field label="Note">
+            <input
+              className="input"
+              aria-label="Note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Ex. marché"
+            />
+          </Field>
+        </div>
+      ) : (
+        <button type="button" className="link-btn left" onClick={() => setMore(true)}>
+          + Date ou note (c'est aujourd'hui par défaut)
+        </button>
+      )}
     </Sheet>
   );
 };
@@ -194,23 +291,37 @@ export const AddDebtSheet = ({
   const [newName, setNewName] = useState('');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
+  const [dueDate, setDueDate] = useState('');
   const n = parseAmount(amount);
   const ok = n > 0 && ((personId && personId !== 'new') || newName.trim());
 
   const submit = () => {
     if (!ok) return;
     const existing = personId && personId !== 'new' ? s.people.find((p) => p.id === personId) : undefined;
+    let pid: string;
     if (existing) {
+      pid = existing.id;
       actions.updatePerson(
         existing.id,
         dir === 'owe' ? { startOwe: existing.startOwe + n } : { startOwed: existing.startOwed + n },
       );
     } else {
-      actions.addPerson({
+      pid = actions.addPerson({
         name: newName.trim(),
         startOwe: dir === 'owe' ? n : 0,
         startOwed: dir === 'owed' ? n : 0,
         note: note.trim() || undefined,
+      });
+    }
+    if (dueDate) {
+      const who = existing?.name ?? newName.trim();
+      actions.addDue({
+        direction: dir === 'owe' ? 'payer' : 'recevoir',
+        label: dir === 'owe' ? `Rendre à ${who}` : `${who} me rend`,
+        amount: n,
+        date: dueDate,
+        monthly: false,
+        personId: pid,
       });
     }
     onDone(dir === 'owe' ? `Dette ajoutée : ${money(n)}.` : `Créance ajoutée : ${money(n)}.`);
@@ -244,6 +355,7 @@ export const AddDebtSheet = ({
           placeholder="Ex. avance sur loyer"
         />
       </Field>
+      <DebtDueField owe={dir === 'owe'} value={dueDate} onChange={setDueDate} />
       <button type="button" className="btn" disabled={!ok} onClick={submit}>
         Ajouter
       </button>
@@ -338,7 +450,7 @@ export const AddDueSheet = ({
             label="Catégorie"
             value={category}
             onChange={setCategory}
-            options={EXPENSE_CATS.map((c) => ({ id: c, label: c }))}
+            options={catsFor(s, 'depense').map((c) => ({ id: c, label: c }))}
           />
         </Field>
       )}
@@ -379,7 +491,7 @@ export const SettleDueSheet = ({
   onDone: Done;
 }) => {
   const [placeId, setPlaceId] = useState(s.places[0]?.id ?? '');
-  const [amount, setAmount] = useState(money(due.amount).replace(/ F$/, ''));
+  const [amount, setAmount] = useState(short(due.amount));
   const n = parseAmount(amount);
   const pay = due.direction === 'payer';
   return (
@@ -462,17 +574,22 @@ export const VerifySheet = ({
 };
 
 export const AddPlaceSheet = ({
+  s,
   actions,
+  room,
   onClose,
   onDone,
 }: {
+  s: State;
   actions: Actions;
+  room?: string;
   onClose: () => void;
   onDone: Done;
 }) => {
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [color, setColor] = useState(PLACE_COLORS[0]);
+  const [roomId, setRoomId] = useState(room && s.rooms.some((r) => r.id === room) ? room : s.rooms[0].id);
   return (
     <Sheet title="Nouveau lieu" onClose={onClose}>
       <Field label="Nom">
@@ -487,6 +604,16 @@ export const AddPlaceSheet = ({
       <Field label="Combien il y a dedans aujourd'hui ?">
         <AmountInput label="Solde" value={amount} onChange={setAmount} />
       </Field>
+      {s.rooms.length > 1 && (
+        <Field label="Dans quelle room ?">
+          <Chips
+            label="Room"
+            value={roomId}
+            onChange={setRoomId}
+            options={s.rooms.map((r) => ({ id: r.id, label: r.name }))}
+          />
+        </Field>
+      )}
       <div className="swatches" role="group" aria-label="Couleur">
         {PLACE_COLORS.map((c) => (
           <button
@@ -505,7 +632,7 @@ export const AddPlaceSheet = ({
         className="btn"
         disabled={!name.trim()}
         onClick={() => {
-          actions.addPlace({ name: name.trim(), color, start: parseAmount(amount), checkedAt: today() });
+          actions.addPlace({ name: name.trim(), color, roomId, start: parseAmount(amount), checkedAt: today() });
           onDone(`${name.trim()} ajouté.`);
         }}
       >
@@ -521,25 +648,25 @@ export const GoalSheet = ({
   onClose,
   onDone,
 }: {
-  goal: Goal | null;
+  goal?: Goal;
   actions: Actions;
   onClose: () => void;
-  onDone: Done;
+  onDone: (msg: string, goalId: string) => void;
 }) => {
-  const [type, setType] = useState<Goal['type']>(goal?.type ?? 'dettes');
+  const [type, setType] = useState<Goal['type']>(goal?.type ?? 'epargne');
   const [label, setLabel] = useState(goal?.type === 'epargne' ? goal.label : '');
-  const [target, setTarget] = useState(goal?.target ? money(goal.target).replace(/ F$/, '') : '');
-  const [weekly, setWeekly] = useState(goal?.weekly ? money(goal.weekly).replace(/ F$/, '') : '');
-  const ok = type !== 'epargne' || parseAmount(target) > 0;
+  const [target, setTarget] = useState(goal?.target ? short(goal.target) : '');
+  const [weekly, setWeekly] = useState(goal?.weekly ? short(goal.weekly) : '');
+  const ok = type !== 'epargne' || (parseAmount(target) > 0 && label.trim());
   return (
-    <Sheet title="Mon objectif" onClose={onClose}>
+    <Sheet title={goal ? "Modifier l'objectif" : 'Nouvel objectif'} onClose={onClose}>
       <Chips
         label="Objectif"
         value={type}
         onChange={setType}
         options={[
+          { id: 'epargne', label: 'Mettre de côté pour un projet' },
           { id: 'dettes', label: 'Sortir de mes dettes' },
-          { id: 'epargne', label: 'Mettre de côté' },
           { id: 'clarte', label: 'Y voir clair' },
         ]}
       />
@@ -551,7 +678,7 @@ export const GoalSheet = ({
               aria-label="Pour quoi"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="Ex. Fonds pour les coups durs"
+              placeholder="Ex. Une moto, fonds pour les coups durs"
             />
           </Field>
           <Field label="Combien en tout ?">
@@ -560,28 +687,30 @@ export const GoalSheet = ({
         </>
       )}
       {type !== 'clarte' && (
-        <Field label="Combien par semaine ?">
+        <Field label="Combien par semaine ?" hint="FinApp calcule quand tu auras fini.">
           <AmountInput label="Montant par semaine" value={weekly} onChange={setWeekly} />
         </Field>
+      )}
+      {type === 'clarte' && (
+        <p className="muted small">
+          Le but : noter quelque chose chaque jour pendant une semaine. FinApp compte tes jours.
+        </p>
       )}
       <button
         type="button"
         className="btn"
         disabled={!ok}
         onClick={() => {
-          actions.setGoal({
+          const id = actions.saveGoal({
+            id: goal?.id,
             type,
-            label:
-              type === 'dettes'
-                ? 'Sortir de mes dettes'
-                : type === 'epargne'
-                  ? label.trim() || 'Mettre de côté'
-                  : 'Y voir clair',
-            target: parseAmount(target),
-            weekly: parseAmount(weekly),
+            label: type === 'dettes' ? 'Sortir de mes dettes' : type === 'epargne' ? label.trim() : 'Y voir clair',
+            target: type === 'epargne' ? parseAmount(target) : 0,
+            weekly: type === 'clarte' ? 0 : parseAmount(weekly),
             saved: goal?.type === type ? goal.saved : [],
+            doneAt: goal?.doneAt,
           });
-          onDone('Objectif enregistré.');
+          onDone(goal ? 'Objectif modifié.' : 'Objectif ajouté.', id);
         }}
       >
         Enregistrer
@@ -590,7 +719,17 @@ export const GoalSheet = ({
   );
 };
 
-export const SavedSheet = ({ actions, onClose, onDone }: { actions: Actions; onClose: () => void; onDone: Done }) => {
+export const SavedSheet = ({
+  goalId,
+  actions,
+  onClose,
+  onDone,
+}: {
+  goalId: string;
+  actions: Actions;
+  onClose: () => void;
+  onDone: Done;
+}) => {
   const [amount, setAmount] = useState('');
   const n = parseAmount(amount);
   return (
@@ -604,12 +743,92 @@ export const SavedSheet = ({ actions, onClose, onDone }: { actions: Actions; onC
         className="btn"
         disabled={!n}
         onClick={() => {
-          actions.addSaved(n);
+          actions.addSaved(goalId, n);
           onDone(`Bravo : ${money(n)} de plus pour ton objectif.`);
         }}
       >
         Enregistrer
       </button>
+    </Sheet>
+  );
+};
+
+export const RoomSheet = ({
+  s,
+  actions,
+  roomId,
+  onClose,
+  onDone,
+}: {
+  s: State;
+  actions: Actions;
+  roomId?: string;
+  onClose: () => void;
+  onDone: (msg: string, roomId?: string) => void;
+}) => {
+  const room = s.rooms.find((r) => r.id === roomId);
+  const [name, setName] = useState(room?.name ?? '');
+  const atLimit = !room && s.rooms.length >= FREE_ROOMS;
+  if (atLimit) {
+    return (
+      <Sheet title="Nouvelle room" onClose={onClose}>
+        <p className="lead">
+          La version gratuite compte {FREE_ROOMS} rooms : Perso et {FREE_ROOMS - 1} autres. Tu les as déjà.
+        </p>
+        <ProNote>Rooms illimitées et vue d'ensemble par groupe avec FinApp Pro, bientôt disponible.</ProNote>
+        <button type="button" className="btn" onClick={onClose}>
+          Compris
+        </button>
+      </Sheet>
+    );
+  }
+  return (
+    <Sheet title={room ? `Room ${room.name}` : 'Nouvelle room'} onClose={onClose}>
+      <p className="muted small">
+        Une room sépare l'argent d'une activité de ton argent perso : ta boutique, ton commerce, ton taxi… Chaque lieu
+        appartient à une room.
+      </p>
+      <Field label="Nom">
+        <input
+          className="input"
+          aria-label="Nom de la room"
+          value={name}
+          maxLength={20}
+          autoFocus
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Ex. Boutique, Business, Taxi"
+        />
+      </Field>
+      <button
+        type="button"
+        className="btn"
+        disabled={!name.trim()}
+        onClick={() => {
+          if (room) {
+            actions.renameRoom(room.id, name.trim());
+            onDone('Room renommée.', room.id);
+          } else {
+            const id = actions.addRoom({ name: name.trim(), color: ROOM_COLORS[s.rooms.length % ROOM_COLORS.length] });
+            onDone(`Room ${name.trim()} créée. Ajoute-lui un lieu.`, id);
+          }
+        }}
+      >
+        {room ? 'Enregistrer' : 'Créer la room'}
+      </button>
+      {room && room.id !== PERSO && s.rooms[0].id !== room.id && (
+        <button
+          type="button"
+          className="link-btn danger"
+          onClick={() => {
+            if (window.confirm(`Supprimer la room ${room.name} ? Ses lieux passent dans ${s.rooms[0].name}.`)) {
+              actions.deleteRoom(room.id);
+              onDone('Room supprimée.');
+            }
+          }}
+        >
+          Supprimer cette room
+        </button>
+      )}
     </Sheet>
   );
 };

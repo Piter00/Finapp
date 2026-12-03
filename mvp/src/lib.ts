@@ -5,10 +5,18 @@
 
 export type Kind = 'depense' | 'entree' | 'rembourse' | 'prete' | 'emprunte' | 'recoit' | 'ajustement';
 
+export interface Room {
+  id: string;
+  name: string;
+  color: string;
+}
+
 export interface Place {
   id: string;
   name: string;
   color: string;
+  /** Room (espace) à laquelle appartient le lieu. */
+  roomId: string;
   /** Solde au moment où la personne a ajouté le lieu. */
   start: number;
   /** Date de la dernière vérification (AAAA-MM-JJ), ou null si le solde est estimé. */
@@ -50,11 +58,14 @@ export interface Due {
 }
 
 export interface Goal {
+  id: string;
   type: 'dettes' | 'epargne' | 'clarte';
   label: string;
   target: number;
   weekly: number;
   saved: { id: string; amount: number; date: string }[];
+  /** Date à laquelle la personne a dit « Je l'ai atteint ». */
+  doneAt?: string;
 }
 
 export interface State {
@@ -65,9 +76,21 @@ export interface State {
   ops: Op[];
   people: Person[];
   dues: Due[];
-  goal: Goal | null;
+  goals: Goal[];
+  rooms: Room[];
+  /** Catégories ajoutées par la personne. */
+  customCats: { depense: string[]; entree: string[] };
+  /** Photo de profil (petite image JPEG en data URL). */
+  photo?: string;
+  /** Visite guidée déjà vue. */
+  tourDone: boolean;
   lessonsRead: string[];
 }
+
+export const PERSO = 'perso';
+/** Limites de la version gratuite (la version Pro lèvera ces limites). */
+export const FREE_GOALS = 3;
+export const FREE_ROOMS = 3;
 
 export const KEY = 'finapp-mvp-v1';
 
@@ -79,16 +102,31 @@ export const emptyState = (): State => ({
   ops: [],
   people: [],
   dues: [],
-  goal: null,
+  goals: [],
+  rooms: [{ id: PERSO, name: 'Perso', color: '#2563EB' }],
+  customCats: { depense: [], entree: [] },
+  tourDone: false,
   lessonsRead: [],
 });
+
+/** Met à niveau les données enregistrées par une version précédente. */
+export const migrate = (raw: Partial<State> & { goal?: Omit<Goal, 'id'> | null }): State => {
+  const base = emptyState();
+  const { goal, ...rest } = raw;
+  const s: State = { ...base, ...rest, customCats: { ...base.customCats, ...(raw.customCats ?? {}) } };
+  if (!raw.goals) s.goals = goal ? [{ ...goal, id: uid() }] : [];
+  if (!raw.rooms?.length) s.rooms = base.rooms;
+  const roomIds = new Set(s.rooms.map((r) => r.id));
+  s.places = (s.places ?? []).map((p) => (p.roomId && roomIds.has(p.roomId) ? p : { ...p, roomId: s.rooms[0].id }));
+  return s;
+};
 
 export const load = (): State => {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return emptyState();
     const s = JSON.parse(raw) as State;
-    return s && s.v === 1 ? { ...emptyState(), ...s } : emptyState();
+    return s && s.v === 1 ? migrate(s) : emptyState();
   } catch {
     return emptyState();
   }
@@ -222,7 +260,28 @@ export const PLACE_PRESETS = [
   { name: 'Banque', color: '#3D4F8C' },
   { name: 'Espèces', color: '#0E7C66' },
 ];
-export const PLACE_COLORS = ['#0E7C66', '#1C9BEF', '#F07D00', '#3D4F8C', '#9B4DCA', '#C2410C', '#4A6563'];
+export const PLACE_COLORS = ['#10B981', '#1C9BEF', '#F07D00', '#2563EB', '#9B4DCA', '#E11D48', '#0F766E'];
+export const ROOM_COLORS = ['#2563EB', '#10B981', '#F59E0B', '#9B4DCA', '#E11D48', '#0EA5E9'];
+
+export const catsFor = (s: State, kind: 'depense' | 'entree') => {
+  const base = kind === 'depense' ? EXPENSE_CATS : INCOME_CATS;
+  const extra = s.customCats[kind].filter((c) => !base.includes(c));
+  // « Autre » reste toujours en dernier.
+  return [...base.filter((c) => c !== 'Autre'), ...extra, 'Autre'];
+};
+
+/* ---------- Rooms ---------- */
+
+export type RoomFilter = string | 'all';
+
+export const placesIn = (s: State, room: RoomFilter) =>
+  room === 'all' ? s.places : s.places.filter((p) => p.roomId === room);
+
+export const opsIn = (s: State, room: RoomFilter) => {
+  if (room === 'all') return s.ops;
+  const ids = new Set(placesIn(s, room).map((p) => p.id));
+  return s.ops.filter((o) => ids.has(o.placeId));
+};
 
 /* ---------- Calculs ---------- */
 
@@ -232,7 +291,8 @@ export const placeBalance = (s: State, placeId: string) => {
   return s.ops.filter((o) => o.placeId === placeId).reduce((a, o) => a + signed(o), p.start);
 };
 
-export const totalBalance = (s: State) => s.places.reduce((a, p) => a + placeBalance(s, p.id), 0);
+export const totalBalance = (s: State, room: RoomFilter = 'all') =>
+  placesIn(s, room).reduce((a, p) => a + placeBalance(s, p.id), 0);
 
 export const personTotals = (s: State, personId: string) => {
   const p = s.people.find((x) => x.id === personId);
@@ -257,8 +317,9 @@ export const debtTotals = (s: State) =>
     { owe: 0, owed: 0, ever: 0, repaid: 0 },
   );
 
-export const monthSpending = (s: State, key: string) => {
-  const ops = s.ops.filter((o) => o.kind === 'depense' && monthKey(o.date) === key);
+export const monthSpending = (s: State, key: string, room: RoomFilter = 'all') => {
+  const all = opsIn(s, room);
+  const ops = all.filter((o) => o.kind === 'depense' && monthKey(o.date) === key);
   const byCat: Record<string, number> = {};
   ops.forEach((o) => {
     const c = o.category || 'Autre';
@@ -268,8 +329,37 @@ export const monthSpending = (s: State, key: string) => {
     .map(([name, amount]) => ({ name, amount }))
     .sort((a, b) => b.amount - a.amount);
   const total = ops.reduce((a, o) => a + o.amount, 0);
-  const income = s.ops.filter((o) => o.kind === 'entree' && monthKey(o.date) === key).reduce((a, o) => a + o.amount, 0);
+  const income = all.filter((o) => o.kind === 'entree' && monthKey(o.date) === key).reduce((a, o) => a + o.amount, 0);
   return { total, cats, income };
+};
+
+/* ---------- Transactions sur une période ---------- */
+
+export type Flow = 'all' | 'depense' | 'entree';
+
+export const inPeriod = (s: State, from: string, to: string, room: RoomFilter = 'all') =>
+  opsIn(s, room)
+    .filter((o) => o.date >= from && o.date <= to)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+
+export const periodSummary = (ops: Op[], flow: Exclude<Flow, 'all'>) => {
+  const list = ops.filter((o) => o.kind === flow);
+  const byCat: Record<string, number> = {};
+  list.forEach((o) => {
+    const c = o.category || 'Autre';
+    byCat[c] = (byCat[c] || 0) + o.amount;
+  });
+  const total = list.reduce((a, o) => a + o.amount, 0);
+  const cats = Object.entries(byCat)
+    .map(([name, amount]) => ({ name, amount }))
+    .sort((a, b) => b.amount - a.amount);
+  return { total, cats };
+};
+
+export const monthStart = (iso: string) => `${iso.slice(0, 7)}-01`;
+export const monthEnd = (iso: string) => {
+  const [y, m] = iso.split('-').map(Number);
+  return new Date(y, m, 0).toLocaleDateString('en-CA');
 };
 
 export const sortedDues = (s: State) => [...s.dues].sort((a, b) => a.date.localeCompare(b.date));
@@ -280,8 +370,7 @@ export const duesToPayThisMonth = (s: State) => {
   return s.dues.filter((d) => d.direction === 'payer' && monthKey(d.date) <= end).reduce((a, d) => a + d.amount, 0);
 };
 
-export const goalProgress = (s: State) => {
-  const g = s.goal;
+export const goalProgress = (s: State, g: Goal | undefined) => {
   if (!g) return null;
   if (g.type === 'dettes') {
     const t = debtTotals(s);
@@ -298,6 +387,12 @@ export const goalProgress = (s: State) => {
   }
   return null;
 };
+
+/** Objectifs en cours d'abord (dans l'ordre choisi), puis ceux atteints. */
+export const sortedGoals = (s: State) => [...s.goals.filter((g) => !g.doneAt), ...s.goals.filter((g) => g.doneAt)];
+
+/** Échéances liées à une personne (dette à rendre ou argent à recevoir). */
+export const personDues = (s: State, personId: string) => sortedDues(s).filter((d) => d.personId === personId);
 
 /** Date de fin estimée si l'on met `weekly` de côté chaque semaine. */
 export const planEnd = (left: number, weekly: number) => {
