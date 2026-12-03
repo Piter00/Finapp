@@ -100,7 +100,6 @@
 html,
 body {
   margin: 0;
-  background: var(--bg);
   color: var(--ink);
   font-family:
     'Plus Jakarta Sans',
@@ -145,6 +144,15 @@ h1,
   font-weight: 800;
   letter-spacing: -0.4px;
   line-height: 1.2;
+}
+
+html {
+  background: var(--bg);
+}
+/* Le body reste transparent pour que l'aurore (z-index -1) passe devant le fond de html. */
+body {
+  background: transparent;
+  min-height: 100dvh;
 }
 
 /* ---------- Fond « aurore » ---------- */
