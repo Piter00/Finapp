@@ -6,6 +6,8 @@ import {
   PLACE_COLORS,
   ROOM_COLORS,
   catsFor,
+  defaultRoom,
+  roomName,
   isOut,
   money,
   short,
@@ -16,7 +18,8 @@ import {
   today,
   type Due,
   type Goal,
-  type Kind,
+  type UserKind,
+  type RoomFilter,
   type State,
 } from './lib';
 import type { Actions } from './store';
@@ -60,6 +63,30 @@ const PersonPicker = ({
     )}
   </Field>
 );
+
+/** Choix de la room (seulement quand il y en a plusieurs). */
+const RoomPicker = ({
+  s,
+  value,
+  onChange,
+  label = 'Pour quelle room ?',
+}: {
+  s: State;
+  value: string;
+  onChange: (v: string) => void;
+  label?: string;
+}) =>
+  s.rooms.length > 1 ? (
+    <Field label={label}>
+      <Chips
+        scroll
+        label="Room"
+        value={value}
+        onChange={onChange}
+        options={s.rooms.map((r) => ({ id: r.id, label: r.name }))}
+      />
+    </Field>
+  ) : null;
 
 /** Catégories en pastilles, avec « + Nouvelle » pour créer la sienne. */
 const CategoryPicker = ({
@@ -136,19 +163,22 @@ export const AddOpSheet = ({
   actions,
   initialKind = 'depense',
   initialPerson = '',
+  room,
   onClose,
   onDone,
 }: {
   s: State;
   actions: Actions;
-  initialKind?: Exclude<Kind, 'ajustement'>;
+  initialKind?: UserKind;
   initialPerson?: string;
+  room: RoomFilter;
   onClose: () => void;
   onDone: Done;
 }) => {
+  const [roomId, setRoomId] = useState(() => defaultRoom(s, room));
   const lastPlace = s.ops.find((o) => s.places.some((p) => p.id === o.placeId))?.placeId ?? s.places[0]?.id ?? '';
   const [amount, setAmount] = useState('');
-  const [kind, setKind] = useState<Exclude<Kind, 'ajustement'>>(initialKind);
+  const [kind, setKind] = useState<UserKind>(initialKind);
   const [category, setCategory] = useState('');
   const [placeId, setPlaceId] = useState(lastPlace);
   const [personId, setPersonId] = useState(initialPerson);
@@ -184,6 +214,7 @@ export const AddOpSheet = ({
       kind,
       amount: n,
       placeId,
+      roomId,
       category: catKind ? category || 'Autre' : undefined,
       personId: pid,
       note: note.trim() || undefined,
@@ -200,7 +231,7 @@ export const AddOpSheet = ({
       });
     }
     const place = s.places.find((p) => p.id === placeId)?.name ?? '';
-    onDone(`C'est noté : ${money(n)}, ${place}.`);
+    onDone(`C'est noté : ${money(n)}, ${place}${multiRoom ? ` · ${roomName(s, roomId)}` : ''}.`);
   };
 
   return (
@@ -238,12 +269,10 @@ export const AddOpSheet = ({
           label="Lieu"
           value={placeId}
           onChange={setPlaceId}
-          options={s.places.map((p) => ({
-            id: p.id,
-            label: multiRoom ? `${p.name} · ${s.rooms.find((r) => r.id === p.roomId)?.name ?? ''}` : p.name,
-          }))}
+          options={s.places.map((p) => ({ id: p.id, label: p.name }))}
         />
       </Field>
+      <RoomPicker s={s} value={roomId} onChange={setRoomId} />
       {more ? (
         <div className="row gap">
           <Field label="Date">
@@ -278,15 +307,17 @@ export const AddOpSheet = ({
 export const AddDebtSheet = ({
   s,
   actions,
+  initialDir = 'owe',
   onClose,
   onDone,
 }: {
   s: State;
   actions: Actions;
+  initialDir?: 'owe' | 'owed';
   onClose: () => void;
   onDone: Done;
 }) => {
-  const [dir, setDir] = useState<'owe' | 'owed'>('owe');
+  const [dir, setDir] = useState<'owe' | 'owed'>(initialDir);
   const [personId, setPersonId] = useState('');
   const [newName, setNewName] = useState('');
   const [amount, setAmount] = useState('');
@@ -328,7 +359,7 @@ export const AddDebtSheet = ({
   };
 
   return (
-    <Sheet title="Une dette qui existe déjà" onClose={onClose}>
+    <Sheet title={dir === 'owe' ? 'Une dette qui existe déjà' : 'Une créance qui existe déjà'} onClose={onClose}>
       <p className="muted small">
         Pour une dette ou un prêt d'avant FinApp. Aucun argent ne bouge. Pour un nouveau prêt, utilise plutôt le + et «
         J'emprunte » ou « Je prête ».
@@ -338,8 +369,8 @@ export const AddDebtSheet = ({
         value={dir}
         onChange={setDir}
         options={[
-          { id: 'owe', label: 'Je dois' },
-          { id: 'owed', label: 'On me doit' },
+          { id: 'owe', label: 'Je dois (dette)' },
+          { id: 'owed', label: 'On me doit (créance)' },
         ]}
       />
       <PersonPicker s={s} value={personId} onChange={setPersonId} newName={newName} onNewName={setNewName} />
@@ -483,14 +514,17 @@ export const SettleDueSheet = ({
   actions,
   onClose,
   onDone,
+  room,
 }: {
   s: State;
   due: Due;
   actions: Actions;
   onClose: () => void;
   onDone: Done;
+  room: RoomFilter;
 }) => {
   const [placeId, setPlaceId] = useState(s.places[0]?.id ?? '');
+  const [roomId, setRoomId] = useState(() => defaultRoom(s, room));
   const [amount, setAmount] = useState(short(due.amount));
   const n = parseAmount(amount);
   const pay = due.direction === 'payer';
@@ -508,13 +542,14 @@ export const SettleDueSheet = ({
           options={s.places.map((p) => ({ id: p.id, label: p.name }))}
         />
       </Field>
+      <RoomPicker s={s} value={roomId} onChange={setRoomId} />
       {due.monthly && <p className="muted small">L'échéance passe au mois prochain.</p>}
       <button
         type="button"
         className="btn"
         disabled={!n || !placeId}
         onClick={() => {
-          actions.settleDue(due.id, placeId, n);
+          actions.settleDue(due.id, placeId, n, roomId);
           onDone(pay ? `${due.label} : payé.` : `${due.label} : reçu.`);
         }}
       >
@@ -530,13 +565,16 @@ export const VerifySheet = ({
   actions,
   onClose,
   onDone,
+  room,
 }: {
   s: State;
   placeId: string;
   actions: Actions;
   onClose: () => void;
   onDone: Done;
+  room: RoomFilter;
 }) => {
+  const [roomId, setRoomId] = useState(() => defaultRoom(s, room));
   const place = s.places.find((p) => p.id === placeId);
   const [amount, setAmount] = useState('');
   const n = parseAmount(amount);
@@ -558,12 +596,15 @@ export const VerifySheet = ({
               : `Il y a ${money(diff)} de plus que prévu : sûrement une entrée oubliée. FinApp remet ton solde à niveau.`}
         </p>
       )}
+      {amount !== '' && diff !== 0 && (
+        <RoomPicker s={s} value={roomId} onChange={setRoomId} label="L'écart concerne quelle room ?" />
+      )}
       <button
         type="button"
         className="btn"
         disabled={amount === ''}
         onClick={() => {
-          actions.verifyPlace(placeId, n);
+          actions.verifyPlace(placeId, n, roomId);
           onDone(`${place.name} vérifié : ${money(n)}.`);
         }}
       >
@@ -589,7 +630,7 @@ export const AddPlaceSheet = ({
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [color, setColor] = useState(PLACE_COLORS[0]);
-  const [roomId, setRoomId] = useState(room && s.rooms.some((r) => r.id === room) ? room : s.rooms[0].id);
+  const [roomId, setRoomId] = useState(() => defaultRoom(s, room ?? 'all'));
   return (
     <Sheet title="Nouveau lieu" onClose={onClose}>
       <Field label="Nom">
@@ -605,7 +646,10 @@ export const AddPlaceSheet = ({
         <AmountInput label="Solde" value={amount} onChange={setAmount} />
       </Field>
       {s.rooms.length > 1 && (
-        <Field label="Dans quelle room ?">
+        <Field
+          label="Cet argent appartient à quelle room ?"
+          hint="Le lieu reste partagé : chaque opération dira ensuite à quelle room elle appartient."
+        >
           <Chips
             label="Room"
             value={roomId}
@@ -632,7 +676,13 @@ export const AddPlaceSheet = ({
         className="btn"
         disabled={!name.trim()}
         onClick={() => {
-          actions.addPlace({ name: name.trim(), color, roomId, start: parseAmount(amount), checkedAt: today() });
+          actions.addPlace({
+            name: name.trim(),
+            color,
+            startRoom: roomId,
+            start: parseAmount(amount),
+            checkedAt: today(),
+          });
           onDone(`${name.trim()} ajouté.`);
         }}
       >
@@ -767,26 +817,29 @@ export const RoomSheet = ({
   onDone: (msg: string, roomId?: string) => void;
 }) => {
   const room = s.rooms.find((r) => r.id === roomId);
+  const first = s.rooms[0];
   const [name, setName] = useState(room?.name ?? '');
+  const [shares, setShares] = useState<Record<string, string>>({});
   const atLimit = !room && s.rooms.length >= FREE_ROOMS;
   if (atLimit) {
     return (
       <Sheet title="Nouvelle room" onClose={onClose}>
         <p className="lead">
-          La version gratuite compte {FREE_ROOMS} rooms : Perso et {FREE_ROOMS - 1} autres. Tu les as déjà.
+          La version gratuite compte {first.name} et {FREE_ROOMS - 1} room en plus. Tu l'as déjà.
         </p>
-        <ProNote>Rooms illimitées et vue d'ensemble par groupe avec FinApp Pro, bientôt disponible.</ProNote>
+        <ProNote>Plus de rooms et une vue d'ensemble par groupe avec FinApp Pro, bientôt disponible.</ProNote>
         <button type="button" className="btn" onClick={onClose}>
           Compris
         </button>
       </Sheet>
     );
   }
+  const tooMuch = s.places.some((p) => parseAmount(shares[p.id] ?? '') > Math.max(0, placeBalance(s, p.id, first.id)));
   return (
     <Sheet title={room ? `Room ${room.name}` : 'Nouvelle room'} onClose={onClose}>
       <p className="muted small">
-        Une room sépare l'argent d'une activité de ton argent perso : ta boutique, ton commerce, ton taxi… Chaque lieu
-        appartient à une room.
+        Une room sépare l'argent d'une activité de ton argent perso : ta boutique, ton commerce, ton taxi… Tes lieux
+        restent les mêmes : ton Wave peut contenir à la fois de l'argent perso et de l'argent de la boutique.
       </p>
       <Field label="Nom">
         <input
@@ -799,28 +852,66 @@ export const RoomSheet = ({
           placeholder="Ex. Boutique, Business, Taxi"
         />
       </Field>
+      {!room && s.places.length > 0 && (
+        <Field
+          label={`Combien de chaque lieu appartient déjà à ${name.trim() || 'cette room'} ?`}
+          hint={`Laisse vide si rien. Cet argent passe de ${first.name} à la nouvelle room ; le solde de tes lieux ne change pas.`}
+        >
+          <div className="share-list">
+            {s.places.map((p) => (
+              <div className="row between" key={p.id}>
+                <span className="place-name">
+                  <span className="dot sm" style={{ ['--c' as string]: p.color }}>
+                    {p.name.charAt(0)}
+                  </span>
+                  <span>
+                    {p.name}
+                    <span className="muted small block">
+                      {first.name} : {money(placeBalance(s, p.id, first.id))}
+                    </span>
+                  </span>
+                </span>
+                <AmountInput
+                  label={`Part de ${p.name}`}
+                  value={shares[p.id] ?? ''}
+                  onChange={(v) => setShares((x) => ({ ...x, [p.id]: v }))}
+                />
+              </div>
+            ))}
+          </div>
+          {tooMuch && <span className="field-hint warn-ink">C'est plus que ce que {first.name} a dans ce lieu.</span>}
+        </Field>
+      )}
       <button
         type="button"
         className="btn"
-        disabled={!name.trim()}
+        disabled={!name.trim() || tooMuch}
         onClick={() => {
           if (room) {
             actions.renameRoom(room.id, name.trim());
             onDone('Room renommée.', room.id);
           } else {
             const id = actions.addRoom({ name: name.trim(), color: ROOM_COLORS[s.rooms.length % ROOM_COLORS.length] });
-            onDone(`Room ${name.trim()} créée. Ajoute-lui un lieu.`, id);
+            s.places.forEach((p) => {
+              const n = parseAmount(shares[p.id] ?? '');
+              if (n > 0) actions.transfer(p.id, first.id, id, n, `Départ de ${name.trim()}`);
+            });
+            onDone(`Room ${name.trim()} créée.`, id);
           }
         }}
       >
         {room ? 'Enregistrer' : 'Créer la room'}
       </button>
-      {room && room.id !== PERSO && s.rooms[0].id !== room.id && (
+      {room && room.id !== PERSO && first.id !== room.id && (
         <button
           type="button"
           className="link-btn danger"
           onClick={() => {
-            if (window.confirm(`Supprimer la room ${room.name} ? Ses lieux passent dans ${s.rooms[0].name}.`)) {
+            if (
+              window.confirm(
+                `Supprimer la room ${room.name} ? Son argent et ses opérations reviennent à ${first.name}.`,
+              )
+            ) {
               actions.deleteRoom(room.id);
               onDone('Room supprimée.');
             }
@@ -829,6 +920,86 @@ export const RoomSheet = ({
           Supprimer cette room
         </button>
       )}
+    </Sheet>
+  );
+};
+
+/** Passer de l'argent d'une room à une autre (ex. la boutique te verse ton salaire). */
+export const TransferSheet = ({
+  s,
+  actions,
+  room,
+  onClose,
+  onDone,
+}: {
+  s: State;
+  actions: Actions;
+  room: RoomFilter;
+  onClose: () => void;
+  onDone: Done;
+}) => {
+  const start = defaultRoom(s, room);
+  const [from, setFrom] = useState(start);
+  const [to, setTo] = useState(s.rooms.find((r) => r.id !== start)?.id ?? '');
+  const [placeId, setPlaceId] = useState(s.places[0]?.id ?? '');
+  const [amount, setAmount] = useState('');
+  const [note, setNote] = useState('');
+  const n = parseAmount(amount);
+  const available = placeId && from ? placeBalance(s, placeId, from) : 0;
+  const ok = n > 0 && placeId && from && to && from !== to;
+  return (
+    <Sheet title="Passer de l'argent d'une room à l'autre" onClose={onClose}>
+      <p className="muted small">
+        L'argent ne quitte pas le lieu : il change seulement de room. Par exemple, la boutique te verse ton salaire.
+      </p>
+      <Field label="De">
+        <Chips
+          label="Room de départ"
+          value={from}
+          onChange={setFrom}
+          options={s.rooms.map((r) => ({ id: r.id, label: r.name }))}
+        />
+      </Field>
+      <Field label="Vers">
+        <Chips
+          label="Room d'arrivée"
+          value={to}
+          onChange={setTo}
+          options={s.rooms.filter((r) => r.id !== from).map((r) => ({ id: r.id, label: r.name }))}
+        />
+      </Field>
+      <Field label="Dans quel lieu ?" hint={placeId ? `${roomName(s, from)} y a ${money(available)}.` : undefined}>
+        <Chips
+          scroll
+          label="Lieu"
+          value={placeId}
+          onChange={setPlaceId}
+          options={s.places.map((p) => ({ id: p.id, label: p.name }))}
+        />
+      </Field>
+      <Field label="Combien ?">
+        <AmountInput label="Montant" value={amount} onChange={setAmount} />
+      </Field>
+      <Field label="Pour quoi ? (facultatif)">
+        <input
+          className="input"
+          aria-label="Pour quoi"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Ex. mon salaire de décembre"
+        />
+      </Field>
+      <button
+        type="button"
+        className="btn"
+        disabled={!ok}
+        onClick={() => {
+          actions.transfer(placeId, from, to, n, note.trim() || undefined);
+          onDone(`${money(n)} passés de ${roomName(s, from)} à ${roomName(s, to)}.`);
+        }}
+      >
+        Valider
+      </button>
     </Sheet>
   );
 };

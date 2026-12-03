@@ -28,8 +28,8 @@ const STEPS: { target?: string; title: string; text: string }[] = [
   },
   {
     target: 'nav-debts',
-    title: 'Dettes',
-    text: "Qui te doit, à qui tu dois, avec une date pour rendre l'argent si tu veux.",
+    title: 'Prêts',
+    text: "Tes dettes (ce que tu dois) et tes créances (ce qu'on te doit), avec une date pour rendre l'argent si tu veux.",
   },
   {
     target: 'nav-dues',

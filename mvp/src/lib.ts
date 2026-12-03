@@ -3,7 +3,16 @@
  * Toutes les données restent dans le navigateur (localStorage), rien n'est envoyé à un serveur.
  */
 
-export type Kind = 'depense' | 'entree' | 'rembourse' | 'prete' | 'emprunte' | 'recoit' | 'ajustement';
+export type Kind =
+  | 'depense'
+  | 'entree'
+  | 'rembourse'
+  | 'prete'
+  | 'emprunte'
+  | 'recoit'
+  | 'ajustement'
+  /** Argent qui passe d'une room à une autre, dans le même lieu (le solde du lieu ne bouge pas). */
+  | 'transfert';
 
 export interface Room {
   id: string;
@@ -15,8 +24,11 @@ export interface Place {
   id: string;
   name: string;
   color: string;
-  /** Room (espace) à laquelle appartient le lieu. */
-  roomId: string;
+  /**
+   * Room à laquelle appartient le solde de départ. Le lieu lui-même est partagé :
+   * chaque opération dit à quelle room appartient l'argent.
+   */
+  startRoom: string;
   /** Solde au moment où la personne a ajouté le lieu. */
   start: number;
   /** Date de la dernière vérification (AAAA-MM-JJ), ou null si le solde est estimé. */
@@ -29,6 +41,10 @@ export interface Op {
   /** Toujours positif, sauf pour « ajustement » (signé). */
   amount: number;
   placeId: string;
+  /** Room de l'opération (pour un transfert : la room d'où part l'argent). */
+  roomId: string;
+  /** Transfert seulement : la room qui reçoit l'argent. */
+  toRoomId?: string;
   category?: string;
   personId?: string;
   note?: string;
@@ -90,7 +106,8 @@ export interface State {
 export const PERSO = 'perso';
 /** Limites de la version gratuite (la version Pro lèvera ces limites). */
 export const FREE_GOALS = 3;
-export const FREE_ROOMS = 3;
+/** Perso + 1 room en gratuit (décision de Pierre, 3 décembre 2026). */
+export const FREE_ROOMS = 2;
 
 export const KEY = 'finapp-mvp-v1';
 
@@ -117,7 +134,19 @@ export const migrate = (raw: Partial<State> & { goal?: Omit<Goal, 'id'> | null }
   if (!raw.goals) s.goals = goal ? [{ ...goal, id: uid() }] : [];
   if (!raw.rooms?.length) s.rooms = base.rooms;
   const roomIds = new Set(s.rooms.map((r) => r.id));
-  s.places = (s.places ?? []).map((p) => (p.roomId && roomIds.has(p.roomId) ? p : { ...p, roomId: s.rooms[0].id }));
+  const first = s.rooms[0].id;
+  const ok = (id?: string) => (id && roomIds.has(id) ? id : first);
+  // Version du 3 décembre : le lieu appartenait à une room (roomId). On garde cette room pour son solde
+  // de départ et pour ses opérations déjà notées.
+  type OldPlace = Place & { roomId?: string };
+  const places = (s.places ?? []) as OldPlace[];
+  const placeRoom = new Map(places.map((p) => [p.id, ok(p.startRoom ?? p.roomId)]));
+  s.places = places.map(({ roomId: _old, ...p }) => ({ ...p, startRoom: placeRoom.get(p.id) ?? first }));
+  s.ops = (s.ops ?? []).map((o) => ({
+    ...o,
+    roomId: o.roomId && roomIds.has(o.roomId) ? o.roomId : (placeRoom.get(o.placeId) ?? first),
+    toRoomId: o.kind === 'transfert' ? ok(o.toRoomId) : undefined,
+  }));
   return s;
 };
 
@@ -220,7 +249,10 @@ export const addDays = (iso: string, days: number) => {
 
 /* ---------- Sens des opérations ---------- */
 
-export const KINDS: { id: Exclude<Kind, 'ajustement'>; label: string; out: boolean; help: string }[] = [
+/** Ce que la personne peut noter avec le + (sans les remises à niveau ni les transferts). */
+export type UserKind = Exclude<Kind, 'ajustement' | 'transfert'>;
+
+export const KINDS: { id: UserKind; label: string; out: boolean; help: string }[] = [
   { id: 'depense', label: 'Une dépense', out: true, help: 'Tu as payé quelque chose.' },
   { id: 'entree', label: 'Une entrée', out: false, help: "De l'argent est arrivé : salaire, vente, cadeau…" },
   { id: 'rembourse', label: 'Je rembourse', out: true, help: "Tu rembourses quelqu'un à qui tu devais de l'argent." },
@@ -230,12 +262,24 @@ export const KINDS: { id: Exclude<Kind, 'ajustement'>; label: string; out: boole
 ];
 
 export const kindLabel = (k: Kind) =>
-  k === 'ajustement' ? 'Remise à niveau' : (KINDS.find((x) => x.id === k)?.label ?? k);
+  k === 'ajustement'
+    ? 'Remise à niveau'
+    : k === 'transfert'
+      ? 'Passage entre rooms'
+      : (KINDS.find((x) => x.id === k)?.label ?? k);
 
 export const isOut = (k: Kind) => k === 'depense' || k === 'rembourse' || k === 'prete';
 export const needsPerson = (k: Kind) => k === 'rembourse' || k === 'prete' || k === 'emprunte' || k === 'recoit';
 
-export const signed = (o: Op) => (o.kind === 'ajustement' ? o.amount : isOut(o.kind) ? -o.amount : o.amount);
+/** Effet de l'opération sur le solde, vu depuis une room (ou « Tout »). */
+export const signed = (o: Op, room: RoomFilter = 'all') => {
+  if (o.kind === 'transfert') {
+    if (room === 'all') return 0;
+    return o.toRoomId === room ? o.amount : o.roomId === room ? -o.amount : 0;
+  }
+  if (room !== 'all' && o.roomId !== room) return 0;
+  return o.kind === 'ajustement' ? o.amount : isOut(o.kind) ? -o.amount : o.amount;
+};
 
 export const EXPENSE_CATS = [
   'Nourriture',
@@ -274,25 +318,37 @@ export const catsFor = (s: State, kind: 'depense' | 'entree') => {
 
 export type RoomFilter = string | 'all';
 
-export const placesIn = (s: State, room: RoomFilter) =>
-  room === 'all' ? s.places : s.places.filter((p) => p.roomId === room);
+/** Room proposée d'office : celle affichée, sinon la dernière utilisée, sinon Perso. */
+export const defaultRoom = (s: State, room: RoomFilter) => {
+  if (room !== 'all' && s.rooms.some((r) => r.id === room)) return room;
+  const last = s.ops.find((o) => o.kind !== 'transfert' && s.rooms.some((r) => r.id === o.roomId));
+  return last?.roomId ?? s.rooms[0].id;
+};
 
-export const opsIn = (s: State, room: RoomFilter) => {
-  if (room === 'all') return s.ops;
-  const ids = new Set(placesIn(s, room).map((p) => p.id));
-  return s.ops.filter((o) => ids.has(o.placeId));
+export const roomName = (s: State, id?: string) => s.rooms.find((r) => r.id === id)?.name ?? '';
+
+export const opsIn = (s: State, room: RoomFilter) =>
+  room === 'all' ? s.ops : s.ops.filter((o) => o.roomId === room || o.toRoomId === room);
+
+/** Lieux où la room a de l'argent ou a déjà noté quelque chose. Pour « Tout » : tous les lieux. */
+export const placesIn = (s: State, room: RoomFilter) => {
+  if (room === 'all') return s.places;
+  const used = new Set(opsIn(s, room).map((o) => o.placeId));
+  return s.places.filter((p) => p.startRoom === room || used.has(p.id) || placeBalance(s, p.id, room) !== 0);
 };
 
 /* ---------- Calculs ---------- */
 
-export const placeBalance = (s: State, placeId: string) => {
+/** Solde d'un lieu : en entier (« Tout ») ou seulement la part d'une room. */
+export const placeBalance = (s: State, placeId: string, room: RoomFilter = 'all') => {
   const p = s.places.find((x) => x.id === placeId);
   if (!p) return 0;
-  return s.ops.filter((o) => o.placeId === placeId).reduce((a, o) => a + signed(o), p.start);
+  const start = room === 'all' || room === p.startRoom ? p.start : 0;
+  return s.ops.filter((o) => o.placeId === placeId).reduce((a, o) => a + signed(o, room), start);
 };
 
 export const totalBalance = (s: State, room: RoomFilter = 'all') =>
-  placesIn(s, room).reduce((a, p) => a + placeBalance(s, p.id), 0);
+  s.places.reduce((a, p) => a + placeBalance(s, p.id, room), 0);
 
 export const personTotals = (s: State, personId: string) => {
   const p = s.people.find((x) => x.id === personId);

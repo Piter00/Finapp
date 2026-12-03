@@ -4,6 +4,27 @@ Une entrée par session de travail, **la plus récente en haut**. Format : date,
 
 ---
 
+## 2026-12-03 (suite) — Claude (MVP : rooms à lieux partagés, onglet Prêts)
+
+**Contexte** : retours de Pierre sur la version du matin. Les rooms ne doivent pas mélanger l'argent : un même lieu (ex. Wave) peut contenir de l'argent perso et de l'argent de la boutique, comme dans l'app complète. Gratuit : Perso + 1 room seulement. Dettes en face de Créances, comme Dépenses / Entrées.
+
+**Fait** (PR #17, `mvp/` uniquement)
+
+- **Lieux partagés** : chaque opération porte une room (`Op.roomId`, choisie dans la saisie, par défaut la room affichée ou la dernière utilisée) ; le solde de départ d'un lieu appartient à une room (`Place.startRoom`). Le solde d'un lieu ne change pas, chaque room voit sa part.
+- **Passage entre rooms** (`kind: 'transfert'`, une opération avec `roomId` → `toRoomId`) : bouton « ⇄ Entre rooms » sur l'Accueil et sur la fiche d'un lieu. À la création d'une room, on indique la part de chaque lieu qui lui appartient déjà (passage depuis Perso).
+- Fiche d'un lieu : « À qui est cet argent » (part de chaque room). Vérification d'un solde : on choisit la room de l'écart. Échéance payée : on choisit la room.
+- Suppression d'une room : son argent et ses opérations reviennent à Perso.
+- **Limite gratuite : Perso + 1 room** (`FREE_ROOMS = 2`, décision de Pierre) ; les testeurs qui en avaient déjà plus les gardent.
+- **Onglet « Prêts »** (nom proposé par Claude, accepté par Pierre) : Dettes / Créances en onglets, avec « + Une dette d'avant » / « Je rembourse » et « + Une créance d'avant » / « On me rembourse ».
+- Migration des données du matin (lieu rattaché à une room) vérifiée : totaux par room inchangés.
+- Testé avec Playwright (360, 400 px, clair et sombre) : création d'une room avec 60 000 F du Wave, vente notée dans la room, passage de 10 000 F vers Perso ; Boutique 70 000 F, Perso 521 500 F, Tout 591 500 F, Wave 408 500 F. Aucune erreur console.
+
+**Décision de méthode (Pierre)** : avant de coder, demander à Pierre s'il a fini de lister ses retours.
+
+**Non vérifié** : vrai téléphone.
+
+---
+
 ## 2026-12-03 — Claude (MVP : retours du premier testeur et design « Aurore »)
 
 **Contexte** : Pierre a choisi la direction visuelle A « Aurore » parmi les trois planches proposées (verre dépoli, dégradés bleu-vert, sombre automatique). Un ami a testé le MVP et a fait des retours, que Pierre a transmis : il ne savait pas où toucher, il voulait voir l'historique, les entrées et pas seulement les dépenses, ses propres catégories, une photo de profil, plusieurs objectifs, une date pour rendre une dette, et les rooms.

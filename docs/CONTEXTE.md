@@ -22,7 +22,7 @@ Ambition : un espace clair, rassurant et agréable qui aide chacun à prendre de
 
 ## Version MVP de test (`mvp/`)
 
-Depuis le 1er décembre 2026, une app séparée et simplifiée vit dans `mvp/` (Vite + React, sans serveur, données dans le navigateur). Elle sert aux tests de Pierre avec ses proches, à l'adresse https://finapp-test.vercel.app (projet Vercel `finapp-mvp`). Détails : `mvp/README.md` et les entrées du 1er et du 3 décembre dans `docs/JOURNAL.md`. Depuis le 3 décembre, le MVP a son propre design (A « Aurore » : verre dépoli, dégradés bleu-vert, sombre automatique), un onglet Transactions, une visite guidée, des objectifs multiples (3 en gratuit) et des rooms légères (Perso + 2 en gratuit).
+Depuis le 1er décembre 2026, une app séparée et simplifiée vit dans `mvp/` (Vite + React, sans serveur, données dans le navigateur). Elle sert aux tests de Pierre avec ses proches, à l'adresse https://finapp-test.vercel.app (projet Vercel `finapp-mvp`). Détails : `mvp/README.md` et les entrées du 1er et du 3 décembre dans `docs/JOURNAL.md`. Depuis le 3 décembre, le MVP a son propre design (A « Aurore » : verre dépoli, dégradés bleu-vert, sombre automatique), un onglet Transactions, une visite guidée, des objectifs multiples (3 en gratuit) et des rooms à lieux partagés (Perso + 1 en gratuit) et un onglet Prêts (dettes / créances).
 
 ## Design
 

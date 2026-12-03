@@ -1481,3 +1481,53 @@ h1,
     gap: 10px;
   }
 }
+
+/* ---------- Rooms à lieux partagés, Prêts ---------- */
+
+.row.gap-sm {
+  gap: 12px;
+}
+.block {
+  display: block;
+  font-weight: 500;
+}
+.op-icon.move {
+  background: var(--chip);
+  border: 1px solid var(--chip-border);
+  color: var(--muted);
+}
+.room-dot.lg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin: 0 10px 0 4px;
+}
+.segmented.two {
+  grid-template-columns: repeat(2, 1fr);
+}
+button.tile {
+  border: 2px solid transparent;
+  text-align: left;
+  font: inherit;
+}
+.tile-amber.tile-on {
+  border-color: rgba(245, 158, 11, 0.55);
+}
+.tile-green.tile-on {
+  border-color: rgba(16, 185, 129, 0.55);
+}
+.share-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.share-list .amount {
+  max-width: 150px;
+  min-width: 110px;
+}
+.dot.sm {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  font-size: 14px;
+}

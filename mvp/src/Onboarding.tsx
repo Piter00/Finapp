@@ -29,7 +29,7 @@ export const Onboarding = ({ actions }: { actions: Actions }) => {
     const places: Omit<Place, 'id'>[] = chosen.map((d) => ({
       name: d.name,
       color: d.color,
-      roomId: PERSO,
+      startRoom: PERSO,
       start: parseAmount(d.amount),
       checkedAt: d.exact ? today() : null,
     }));

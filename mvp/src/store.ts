@@ -62,15 +62,44 @@ export const useStore = () => {
       },
       renameRoom: (id: string, name: string) =>
         set((p) => ({ ...p, rooms: p.rooms.map((r) => (r.id === id ? { ...r, name } : r)) })),
-      /** Les lieux de la room supprimée passent dans la première room (Perso). */
+      /** L'argent et les opérations de la room supprimée reviennent à la première room (Perso). */
       deleteRoom: (id: string) =>
         set((p) => {
           const rooms = p.rooms.filter((r) => r.id !== id);
           if (!rooms.length) return p;
-          return { ...p, rooms, places: p.places.map((x) => (x.roomId === id ? { ...x, roomId: rooms[0].id } : x)) };
+          const to = rooms[0].id;
+          return {
+            ...p,
+            rooms,
+            places: p.places.map((x) => (x.startRoom === id ? { ...x, startRoom: to } : x)),
+            ops: p.ops
+              .map((o) => ({
+                ...o,
+                roomId: o.roomId === id ? to : o.roomId,
+                toRoomId: o.toRoomId === id ? to : o.toRoomId,
+              }))
+              .filter((o) => o.kind !== 'transfert' || o.roomId !== o.toRoomId),
+          };
         }),
-      movePlace: (id: string, roomId: string) =>
-        set((p) => ({ ...p, places: p.places.map((x) => (x.id === id ? { ...x, roomId } : x)) })),
+      /** Passe de l'argent d'une room à une autre, dans un même lieu. */
+      transfer: (placeId: string, from: string, to: string, amount: number, note?: string) =>
+        set((p) => ({
+          ...p,
+          ops: [
+            {
+              id: uid(),
+              kind: 'transfert' as const,
+              amount,
+              placeId,
+              roomId: from,
+              toRoomId: to,
+              note,
+              date: today(),
+              createdAt: Date.now(),
+            },
+            ...p.ops,
+          ],
+        })),
       addOp: (op: NewOp) => set((p) => ({ ...p, ops: [{ ...op, id: uid(), createdAt: Date.now() }, ...p.ops] })),
       deleteOp: (id: string) => set((p) => ({ ...p, ops: p.ops.filter((o) => o.id !== id) })),
       addPlace: (place: Omit<Place, 'id'>) => set((p) => ({ ...p, places: [...p.places, { ...place, id: uid() }] })),
@@ -79,7 +108,7 @@ export const useStore = () => {
       deletePlace: (id: string) =>
         set((p) => ({ ...p, places: p.places.filter((x) => x.id !== id), ops: p.ops.filter((o) => o.placeId !== id) })),
       /** Le vrai solde lu dans l'appli ou compté : l'écart devient une « remise à niveau ». */
-      verifyPlace: (id: string, actual: number) =>
+      verifyPlace: (id: string, actual: number, roomId: string) =>
         set((p) => {
           const diff = actual - placeBalance(p, id);
           const ops = diff
@@ -89,6 +118,7 @@ export const useStore = () => {
                   kind: 'ajustement' as const,
                   amount: diff,
                   placeId: id,
+                  roomId,
                   date: today(),
                   createdAt: Date.now(),
                   note: 'Écart trouvé en vérifiant le solde',
@@ -115,7 +145,7 @@ export const useStore = () => {
       addDue: (due: Omit<Due, 'id'>) => set((p) => ({ ...p, dues: [...p.dues, { ...due, id: uid() }] })),
       deleteDue: (id: string) => set((p) => ({ ...p, dues: p.dues.filter((d) => d.id !== id) })),
       /** « C'est payé » / « C'est reçu » : crée l'opération et avance ou retire l'échéance. */
-      settleDue: (id: string, placeId: string, amount: number) =>
+      settleDue: (id: string, placeId: string, amount: number, roomId: string) =>
         set((p) => {
           const d = p.dues.find((x) => x.id === id);
           if (!d) return p;
@@ -126,6 +156,7 @@ export const useStore = () => {
             kind,
             amount,
             placeId,
+            roomId,
             personId: d.personId,
             category: d.category,
             note: d.label,
